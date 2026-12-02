@@ -1,0 +1,21 @@
+name: Feature request
+description: An endpoint, option or behavior you need
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do
+      description: The problem first. The API you have in mind second.
+    validations:
+      required: true
+  - type: textarea
+    id: api
+    attributes:
+      label: Proposed API
+      render: csharp
+  - type: input
+    id: docs
+    attributes:
+      label: Quickbase API docs link
+      description: If this is about an endpoint, link its page on developer.quickbase.com.

@@ -1,0 +1,40 @@
+name: Bug report
+description: Something does not work the way the docs say it should
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Remove user tokens and realm names you do not want public before posting.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you called, what you expected and what you got instead.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Code to reproduce
+      render: csharp
+    validations:
+      required: true
+  - type: textarea
+    id: error
+    attributes:
+      label: Exception or response
+      description: Include QuickbaseException.RequestId if you have one.
+      render: text
+  - type: input
+    id: version
+    attributes:
+      label: QuickbaseNet version
+    validations:
+      required: true
+  - type: input
+    id: runtime
+    attributes:
+      label: Runtime
+      placeholder: .NET 10, .NET Framework 4.8, Azure Functions isolated
+    validations:
+      required: true
