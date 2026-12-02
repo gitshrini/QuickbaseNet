@@ -97,3 +97,5 @@ dotnet_diagnostic.CA2000.severity = none
 # RS0026/RS0027: every async overload takes CancellationToken = default, which these rules reject.
 dotnet_diagnostic.RS0026.severity = none
 dotnet_diagnostic.RS0027.severity = none
+# CA1710: Record is a map of fid to value, but "RecordDictionary" is not a name anyone would look for.
+dotnet_diagnostic.CA1710.severity = none
