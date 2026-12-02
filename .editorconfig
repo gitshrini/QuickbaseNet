@@ -103,3 +103,7 @@ dotnet_diagnostic.CA1710.severity = none
 [tests/QuickbaseNet.Tests/Mapping/PlainProject.cs]
 dotnet_diagnostic.QBN001.severity = none
 dotnet_diagnostic.QBN002.severity = none
+
+[benchmarks/**.cs]
+# BenchmarkDotNet needs instance methods.
+dotnet_diagnostic.CA1822.severity = none
