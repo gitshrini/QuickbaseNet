@@ -30,6 +30,35 @@ QuickbaseNet.App.Updated.get -> System.DateTimeOffset?
 QuickbaseNet.App.Updated.init -> void
 QuickbaseNet.AppsClient
 QuickbaseNet.AppsClient.GetAsync(string! appId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<QuickbaseNet.App!>!
+QuickbaseNet.Field
+QuickbaseNet.Field.AppearsByDefault.get -> bool
+QuickbaseNet.Field.AppearsByDefault.init -> void
+QuickbaseNet.Field.Audited.get -> bool
+QuickbaseNet.Field.Audited.init -> void
+QuickbaseNet.Field.ExtensionData.get -> System.Collections.Generic.IDictionary<string!, System.Text.Json.JsonElement>?
+QuickbaseNet.Field.ExtensionData.set -> void
+QuickbaseNet.Field.Field() -> void
+QuickbaseNet.Field.FieldHelp.get -> string?
+QuickbaseNet.Field.FieldHelp.init -> void
+QuickbaseNet.Field.FieldType.get -> string!
+QuickbaseNet.Field.FieldType.init -> void
+QuickbaseNet.Field.FindEnabled.get -> bool
+QuickbaseNet.Field.FindEnabled.init -> void
+QuickbaseNet.Field.Id.get -> int
+QuickbaseNet.Field.Id.init -> void
+QuickbaseNet.Field.IsReadOnly.get -> bool
+QuickbaseNet.Field.Label.get -> string!
+QuickbaseNet.Field.Label.init -> void
+QuickbaseNet.Field.Mode.get -> string?
+QuickbaseNet.Field.Mode.init -> void
+QuickbaseNet.Field.Properties.get -> System.Text.Json.JsonElement?
+QuickbaseNet.Field.Properties.init -> void
+QuickbaseNet.Field.Required.get -> bool
+QuickbaseNet.Field.Required.init -> void
+QuickbaseNet.Field.Unique.get -> bool
+QuickbaseNet.Field.Unique.init -> void
+QuickbaseNet.FieldsClient
+QuickbaseNet.FieldsClient.ListAsync(string! tableId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<QuickbaseNet.Field!>!>!
 QuickbaseNet.FieldValue
 QuickbaseNet.FieldValue.Equals(QuickbaseNet.FieldValue other) -> bool
 QuickbaseNet.FieldValue.FieldValue() -> void
@@ -78,9 +107,12 @@ QuickbaseNet.QueryOptions.Top.get -> int?
 QuickbaseNet.QueryOptions.Top.init -> void
 QuickbaseNet.QuickbaseClient
 QuickbaseNet.QuickbaseClient.Apps.get -> QuickbaseNet.AppsClient!
+QuickbaseNet.QuickbaseClient.Fields.get -> QuickbaseNet.FieldsClient!
 QuickbaseNet.QuickbaseClient.QuickbaseClient(QuickbaseNet.QuickbaseOptions! options, Microsoft.Extensions.Logging.ILoggerFactory? loggerFactory = null, System.TimeProvider? timeProvider = null) -> void
 QuickbaseNet.QuickbaseClient.QuickbaseClient(System.Net.Http.HttpClient! httpClient, QuickbaseNet.QuickbaseOptions! options, Microsoft.Extensions.Logging.ILoggerFactory? loggerFactory = null, System.TimeProvider? timeProvider = null) -> void
 QuickbaseNet.QuickbaseClient.Records.get -> QuickbaseNet.RecordsClient!
+QuickbaseNet.QuickbaseClient.Reports.get -> QuickbaseNet.ReportsClient!
+QuickbaseNet.QuickbaseClient.Tables.get -> QuickbaseNet.TablesClient!
 QuickbaseNet.QuickbaseException
 QuickbaseNet.QuickbaseException.Description.get -> string?
 QuickbaseNet.QuickbaseException.QuickbaseException() -> void
@@ -168,9 +200,13 @@ QuickbaseNet.RecordQuery.SortBy.init -> void
 QuickbaseNet.RecordQuery.Where.get -> string?
 QuickbaseNet.RecordQuery.Where.init -> void
 QuickbaseNet.RecordsClient
+QuickbaseNet.RecordsClient.DeleteAsync(string! tableId, string! where, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
 QuickbaseNet.RecordsClient.QueryAllAsync(QuickbaseNet.RecordQuery! query, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IAsyncEnumerable<QuickbaseNet.Record!>!
 QuickbaseNet.RecordsClient.QueryAsync(QuickbaseNet.RecordQuery! query, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<QuickbaseNet.RecordPage<QuickbaseNet.Record!>!>!
 QuickbaseNet.RecordsClient.UpsertAsync(string! tableId, System.Collections.Generic.IEnumerable<QuickbaseNet.RecordData!>! records, QuickbaseNet.UpsertOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<QuickbaseNet.UpsertResult!>!
+QuickbaseNet.ReportsClient
+QuickbaseNet.ReportsClient.RunAllAsync(string! tableId, string! reportId, int? pageSize = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IAsyncEnumerable<QuickbaseNet.Record!>!
+QuickbaseNet.ReportsClient.RunAsync(string! tableId, string! reportId, int? skip = null, int? top = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<QuickbaseNet.RecordPage<QuickbaseNet.Record!>!>!
 QuickbaseNet.ResultField
 QuickbaseNet.ResultField.Id.get -> int
 QuickbaseNet.ResultField.Id.init -> void
@@ -199,6 +235,45 @@ QuickbaseNet.Sort.Sort(int FieldId, QuickbaseNet.SortOrder Order) -> void
 QuickbaseNet.SortOrder
 QuickbaseNet.SortOrder.Ascending = 0 -> QuickbaseNet.SortOrder
 QuickbaseNet.SortOrder.Descending = 1 -> QuickbaseNet.SortOrder
+QuickbaseNet.Table
+QuickbaseNet.Table.Alias.get -> string?
+QuickbaseNet.Table.Alias.init -> void
+QuickbaseNet.Table.Created.get -> System.DateTimeOffset?
+QuickbaseNet.Table.Created.init -> void
+QuickbaseNet.Table.DefaultSortFieldId.get -> int?
+QuickbaseNet.Table.DefaultSortFieldId.init -> void
+QuickbaseNet.Table.DefaultSortOrder.get -> string?
+QuickbaseNet.Table.DefaultSortOrder.init -> void
+QuickbaseNet.Table.Description.get -> string?
+QuickbaseNet.Table.Description.init -> void
+QuickbaseNet.Table.ExtensionData.get -> System.Collections.Generic.IDictionary<string!, System.Text.Json.JsonElement>?
+QuickbaseNet.Table.ExtensionData.set -> void
+QuickbaseNet.Table.Id.get -> string!
+QuickbaseNet.Table.Id.init -> void
+QuickbaseNet.Table.KeyFieldId.get -> int?
+QuickbaseNet.Table.KeyFieldId.init -> void
+QuickbaseNet.Table.Name.get -> string!
+QuickbaseNet.Table.Name.init -> void
+QuickbaseNet.Table.NextFieldId.get -> int?
+QuickbaseNet.Table.NextFieldId.init -> void
+QuickbaseNet.Table.NextRecordId.get -> long?
+QuickbaseNet.Table.NextRecordId.init -> void
+QuickbaseNet.Table.PluralRecordName.get -> string?
+QuickbaseNet.Table.PluralRecordName.init -> void
+QuickbaseNet.Table.SingleRecordName.get -> string?
+QuickbaseNet.Table.SingleRecordName.init -> void
+QuickbaseNet.Table.SizeLimit.get -> string?
+QuickbaseNet.Table.SizeLimit.init -> void
+QuickbaseNet.Table.SpaceRemaining.get -> string?
+QuickbaseNet.Table.SpaceRemaining.init -> void
+QuickbaseNet.Table.SpaceUsed.get -> string?
+QuickbaseNet.Table.SpaceUsed.init -> void
+QuickbaseNet.Table.Table() -> void
+QuickbaseNet.Table.Updated.get -> System.DateTimeOffset?
+QuickbaseNet.Table.Updated.init -> void
+QuickbaseNet.TablesClient
+QuickbaseNet.TablesClient.GetAsync(string! appId, string! tableId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<QuickbaseNet.Table!>!
+QuickbaseNet.TablesClient.ListAsync(string! appId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<QuickbaseNet.Table!>!>!
 QuickbaseNet.UpsertOptions
 QuickbaseNet.UpsertOptions.BatchSize.get -> int
 QuickbaseNet.UpsertOptions.BatchSize.init -> void

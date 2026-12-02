@@ -39,14 +39,26 @@ public sealed class QuickbaseClient
         var api = new ApiConnection(httpClient, options, logger, timeProvider ?? TimeProvider.System);
 
         Records = new RecordsClient(api);
+        Reports = new ReportsClient(api);
         Apps = new AppsClient(api);
+        Tables = new TablesClient(api);
+        Fields = new FieldsClient(api);
     }
 
     /// <summary>Record operations.</summary>
     public RecordsClient Records { get; }
 
+    /// <summary>Report operations.</summary>
+    public ReportsClient Reports { get; }
+
     /// <summary>App operations.</summary>
     public AppsClient Apps { get; }
+
+    /// <summary>Table operations.</summary>
+    public TablesClient Tables { get; }
+
+    /// <summary>Field operations.</summary>
+    public FieldsClient Fields { get; }
 
     private static void Validate(QuickbaseOptions options)
     {
