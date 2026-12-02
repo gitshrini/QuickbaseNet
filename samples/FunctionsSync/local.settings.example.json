@@ -1,0 +1,12 @@
+{
+  "IsEncrypted": false,
+  "Values": {
+    "AzureWebJobsStorage": "UseDevelopmentStorage=true",
+    "FUNCTIONS_WORKER_RUNTIME": "dotnet-isolated",
+    "KeyVaultUri": "https://my-vault.vault.azure.net/",
+    "Quickbase__Realm": "acme",
+    "Quickbase__TokenSecretName": "quickbase-user-token",
+    "Quickbase__TableId": "bqx7xre7m",
+    "SqlConnectionString": "Server=tcp:my-server.database.windows.net;Database=projects;Authentication=Active Directory Default;Encrypt=True"
+  }
+}

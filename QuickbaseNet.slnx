@@ -9,6 +9,10 @@
     <Project Path="tests/QuickbaseNet.Extensions.DependencyInjection.Tests/QuickbaseNet.Extensions.DependencyInjection.Tests.csproj" />
     <Project Path="tests/QuickbaseNet.IntegrationTests/QuickbaseNet.IntegrationTests.csproj" />
   </Folder>
+  <Folder Name="/samples/">
+    <Project Path="samples/ConsoleSample/ConsoleSample.csproj" />
+    <Project Path="samples/FunctionsSync/FunctionsSync.csproj" />
+  </Folder>
   <Folder Name="/benchmarks/">
     <Project Path="benchmarks/QuickbaseNet.Benchmarks/QuickbaseNet.Benchmarks.csproj" />
   </Folder>
