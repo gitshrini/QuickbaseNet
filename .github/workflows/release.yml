@@ -83,7 +83,7 @@ jobs:
           # A release drafted on github.com creates the tag itself, so fill that one in instead.
           if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
             gh release upload "$GITHUB_REF_NAME" artifacts/*.nupkg artifacts/*.snupkg --clobber
-            [ -z "$GENERATE" ] && gh release edit "$GITHUB_REF_NAME" --notes-file notes.md
+            if [ -z "$GENERATE" ]; then gh release edit "$GITHUB_REF_NAME" --notes-file notes.md; fi
           else
             gh release create "$GITHUB_REF_NAME" artifacts/*.nupkg artifacts/*.snupkg \
               --title "$GITHUB_REF_NAME" $notes $prerelease
