@@ -99,3 +99,7 @@ dotnet_diagnostic.RS0026.severity = none
 dotnet_diagnostic.RS0027.severity = none
 # CA1710: Record is a map of fid to value, but "RecordDictionary" is not a name anyone would look for.
 dotnet_diagnostic.CA1710.severity = none
+
+[tests/QuickbaseNet.Tests/Mapping/PlainProject.cs]
+dotnet_diagnostic.QBN001.severity = none
+dotnet_diagnostic.QBN002.severity = none

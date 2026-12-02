@@ -12,10 +12,12 @@
     <PackageReference Include="xunit.runner.visualstudio" PrivateAssets="all" />
     <PackageReference Include="coverlet.collector" PrivateAssets="all" />
     <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\QuickbaseNet\QuickbaseNet.csproj" />
+    <ProjectReference Include="..\..\src\QuickbaseNet.Generators\QuickbaseNet.Generators.csproj" OutputItemType="Analyzer" />
   </ItemGroup>
 
   <ItemGroup>
