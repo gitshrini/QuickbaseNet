@@ -16,9 +16,9 @@ public sealed class FilterTests
         { Filter.Fid(9).AtMost(10), "{9.LTE.'10'}" },
         { Filter.Fid(9).Over(1000), "{9.GT.'1000'}" },
         { Filter.Fid(9).AtLeast(10.5m), "{9.GTE.'10.5'}" },
-        { Filter.Fid(8).Before(new DateOnly(2025, 1, 31)), "{8.BF.'2025-01-31'}" },
+        { Filter.Fid(8).Before(FieldValue.Date(new DateTime(2025, 1, 31))), "{8.BF.'2025-01-31'}" },
         { Filter.Fid(8).OnOrBefore(FieldValue.Date(new DateTime(2025, 1, 31))), "{8.OBF.'2025-01-31'}" },
-        { Filter.Fid(8).After(new DateOnly(2025, 1, 31)), "{8.AF.'2025-01-31'}" },
+        { Filter.Fid(8).After(FieldValue.Date(new DateTime(2025, 1, 31))), "{8.AF.'2025-01-31'}" },
         { Filter.Fid(2).OnOrAfter(new DateTimeOffset(2025, 1, 31, 8, 30, 0, TimeSpan.FromHours(-5))), "{2.OAF.'2025-01-31T13:30:00.000Z'}" },
         { Filter.Fid(8).InRange("last 7 days"), "{8.IR.'last 7 days'}" },
         { Filter.Fid(8).NotInRange("this month"), "{8.XIR.'this month'}" },
@@ -99,7 +99,15 @@ public sealed class FilterTests
 
         Assert.Equal("{9.GT.'1234.56'}", Filter.Fid(9).Over(1234.56m).ToString());
         Assert.Equal("{9.LT.'0.25'}", Filter.Fid(9).Under(0.25).ToString());
-        Assert.Equal("{8.OAF.'2025-12-01'}", Filter.Fid(8).OnOrAfter(new DateOnly(2025, 12, 1)).ToString());
+        Assert.Equal("{8.OAF.'2025-12-01'}", Filter.Fid(8).OnOrAfter(FieldValue.Date(new DateTime(2025, 12, 1))).ToString());
         Assert.Equal("{2.AF.'2025-12-01T09:05:00.000Z'}", Filter.Fid(2).After(new DateTime(2025, 12, 1, 9, 5, 0, DateTimeKind.Utc)).ToString());
     }
+
+#if !QB_NETSTANDARD
+    [Fact]
+    public void Date_only_values_format_as_dates()
+    {
+        Assert.Equal("{8.BF.'2025-01-31'}", Filter.Fid(8).Before(new DateOnly(2025, 1, 31)).ToString());
+    }
+#endif
 }

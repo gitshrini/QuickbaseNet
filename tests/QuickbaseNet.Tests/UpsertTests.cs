@@ -19,7 +19,7 @@ public sealed class UpsertTests
                 {
                     [6] = "Acme",
                     [7] = 1200.50m,
-                    [8] = new DateOnly(2025, 6, 1),
+                    [8] = FieldValue.Date(new DateTime(2025, 6, 1)),
                     [9] = new DateTime(2025, 6, 1, 14, 30, 0, DateTimeKind.Utc),
                     [10] = true,
                     [11] = new[] { "Red", "Blue" },

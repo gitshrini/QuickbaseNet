@@ -65,7 +65,9 @@ public sealed class RecordTests
         Assert.Equal(new DateTime(2025, 3, 14), record.GetDate(8));
         Assert.Equal(new DateTimeOffset(2025, 3, 14, 17, 45, 10, TimeSpan.Zero), record.GetDateTime(9));
         Assert.Equal(new DateTimeOffset(2025, 3, 14, 17, 45, 10, TimeSpan.Zero), record.GetDateTime(10));
+#if !QB_NETSTANDARD
         Assert.Equal(new DateOnly(2025, 3, 14), record.Get<DateOnly>(8));
+#endif
         Assert.Equal(DateTimeKind.Utc, record.Get<DateTime>(9).Kind);
     }
 

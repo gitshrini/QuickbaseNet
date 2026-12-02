@@ -6,6 +6,14 @@
     <RootNamespace>QuickbaseNet.Tests</RootNamespace>
   </PropertyGroup>
 
+  <!--
+    dotnet test -p:QuickbaseTargetFramework=netstandard2.0 runs the suite against the netstandard2.0 build,
+    which is what .NET Framework and .NET 8/9 apps get. QB_NETSTANDARD hides the few net10-only APIs.
+  -->
+  <PropertyGroup Condition="'$(QuickbaseTargetFramework)' == 'netstandard2.0'">
+    <DefineConstants>$(DefineConstants);QB_NETSTANDARD</DefineConstants>
+  </PropertyGroup>
+
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" />
     <PackageReference Include="xunit.v3" />
@@ -16,8 +24,15 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\src\QuickbaseNet\QuickbaseNet.csproj" />
+    <ProjectReference Include="..\..\src\QuickbaseNet\QuickbaseNet.csproj" SetTargetFramework="TargetFramework=$(QuickbaseTargetFramework)" Condition="'$(QuickbaseTargetFramework)' != ''" />
+    <ProjectReference Include="..\..\src\QuickbaseNet\QuickbaseNet.csproj" Condition="'$(QuickbaseTargetFramework)' == ''" />
     <ProjectReference Include="..\..\src\QuickbaseNet.Generators\QuickbaseNet.Generators.csproj" OutputItemType="Analyzer" />
+  </ItemGroup>
+
+  <!-- Restore resolves the net10.0 dependency group, so bring in what the netstandard2.0 build compiled against. -->
+  <ItemGroup Condition="'$(QuickbaseTargetFramework)' == 'netstandard2.0'">
+    <PackageReference Include="Microsoft.Bcl.AsyncInterfaces" />
+    <PackageReference Include="Microsoft.Bcl.TimeProvider" />
   </ItemGroup>
 
   <ItemGroup>

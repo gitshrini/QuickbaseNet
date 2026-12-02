@@ -39,7 +39,10 @@ jobs:
           --collect:"XPlat Code Coverage"
           --results-directory TestResults
 
-      - run: dotnet pack --configuration Release --no-build --output artifacts
+      # .NET Framework and .NET 8/9 apps get the netstandard2.0 build, so run the unit tests against it as well.
+      - run: dotnet test tests/QuickbaseNet.Tests --configuration Release -p:QuickbaseTargetFramework=netstandard2.0
+
+      - run: dotnet pack --configuration Release --output artifacts
 
       - name: Upload coverage
         if: matrix.os == 'ubuntu-latest'
