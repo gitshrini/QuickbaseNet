@@ -4,6 +4,7 @@
     <TargetFrameworks>net10.0;netstandard2.0</TargetFrameworks>
     <RootNamespace>QuickbaseNet</RootNamespace>
     <Description>Client for the Quickbase REST API v1 with typed record mapping, automatic paging, batched upserts and retries.</Description>
+    <PackageId>QuickbaseDotNet</PackageId>
     <IsPackable>true</IsPackable>
     <EnablePackageValidation>true</EnablePackageValidation>
   </PropertyGroup>

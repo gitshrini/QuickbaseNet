@@ -4,6 +4,7 @@
     <TargetFrameworks>net10.0;netstandard2.0</TargetFrameworks>
     <RootNamespace>QuickbaseNet</RootNamespace>
     <Description>Registers QuickbaseNet clients with IServiceCollection: options binding and validation, IHttpClientFactory, retries and named or keyed clients for several realms.</Description>
+    <PackageId>QuickbaseDotNet.Extensions.DependencyInjection</PackageId>
     <IsPackable>true</IsPackable>
     <EnablePackageValidation>true</EnablePackageValidation>
   </PropertyGroup>

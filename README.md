@@ -3,15 +3,17 @@
 A .NET client for the Quickbase REST API v1 with typed record mapping, automatic paging, batched upserts and retries.
 
 [![Build](https://github.com/gitshrini/QuickbaseNet/actions/workflows/ci.yml/badge.svg)](https://github.com/gitshrini/QuickbaseNet/actions/workflows/ci.yml)
-[![NuGet](https://img.shields.io/nuget/v/QuickbaseNet.svg)](https://www.nuget.org/packages/QuickbaseNet)
-[![Downloads](https://img.shields.io/nuget/dt/QuickbaseNet.svg)](https://www.nuget.org/packages/QuickbaseNet)
+[![NuGet](https://img.shields.io/nuget/v/QuickbaseDotNet.svg)](https://www.nuget.org/packages/QuickbaseDotNet)
+[![Downloads](https://img.shields.io/nuget/dt/QuickbaseDotNet.svg)](https://www.nuget.org/packages/QuickbaseDotNet)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 Unofficial library. Not affiliated with Quickbase, Inc.
 
 ```bash
-dotnet add package QuickbaseNet
+dotnet add package QuickbaseDotNet
 ```
+
+The package is `QuickbaseDotNet` and the namespace is `QuickbaseNet`.
 
 ## Quick start
 
@@ -172,7 +174,7 @@ Mixed groups get parentheses, chains of the same joiner stay flat and `Filter.Ra
 ## Dependency injection
 
 ```bash
-dotnet add package QuickbaseNet.Extensions.DependencyInjection
+dotnet add package QuickbaseDotNet.Extensions.DependencyInjection
 ```
 
 ```csharp
