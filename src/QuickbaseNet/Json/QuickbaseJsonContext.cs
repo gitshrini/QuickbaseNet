@@ -8,4 +8,6 @@ namespace QuickbaseNet.Json;
     NumberHandling = JsonNumberHandling.AllowReadingFromString)]
 [JsonSerializable(typeof(ErrorBody))]
 [JsonSerializable(typeof(App))]
+[JsonSerializable(typeof(RecordQuery))]
+[JsonSerializable(typeof(QueryResponse))]
 internal sealed partial class QuickbaseJsonContext : JsonSerializerContext;

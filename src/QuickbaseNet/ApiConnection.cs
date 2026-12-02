@@ -114,6 +114,12 @@ internal sealed class ApiConnection
         }
     }
 
+    public RecordPage<Record> ToPage(Json.QueryResponse response)
+    {
+        QuickbaseTelemetry.RecordsReturned.Add(response.Data.Count, new KeyValuePair<string, object?>("quickbase.realm", Realm));
+        return new RecordPage<Record>(response.Data, response.Fields, response.Metadata.TotalRecords, response.Metadata.Skip);
+    }
+
     private async ValueTask<string> GetAuthorizationAsync(CancellationToken cancellationToken)
     {
         if (_staticAuthorization is not null)

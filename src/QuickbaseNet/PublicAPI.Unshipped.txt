@@ -1,6 +1,12 @@
 #nullable enable
 const QuickbaseNet.QuickbaseTelemetry.ActivitySourceName = "QuickbaseNet" -> string!
 const QuickbaseNet.QuickbaseTelemetry.MeterName = "QuickbaseNet" -> string!
+override QuickbaseNet.FieldValue.Equals(object? obj) -> bool
+override QuickbaseNet.FieldValue.GetHashCode() -> int
+override QuickbaseNet.FieldValue.ToString() -> string!
+override QuickbaseNet.Filter.ToString() -> string!
+override QuickbaseNet.FilterField.Equals(object? obj) -> bool
+override QuickbaseNet.FilterField.GetHashCode() -> int
 override QuickbaseNet.QuickbaseToken.ToString() -> string!
 QuickbaseNet.App
 QuickbaseNet.App.App() -> void
@@ -24,10 +30,57 @@ QuickbaseNet.App.Updated.get -> System.DateTimeOffset?
 QuickbaseNet.App.Updated.init -> void
 QuickbaseNet.AppsClient
 QuickbaseNet.AppsClient.GetAsync(string! appId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<QuickbaseNet.App!>!
+QuickbaseNet.FieldValue
+QuickbaseNet.FieldValue.Equals(QuickbaseNet.FieldValue other) -> bool
+QuickbaseNet.FieldValue.FieldValue() -> void
+QuickbaseNet.FieldValue.IsNull.get -> bool
+QuickbaseNet.Filter
+QuickbaseNet.Filter.And(QuickbaseNet.Filter! other) -> QuickbaseNet.Filter!
+QuickbaseNet.Filter.Or(QuickbaseNet.Filter! other) -> QuickbaseNet.Filter!
+QuickbaseNet.FilterField
+QuickbaseNet.FilterField.After(QuickbaseNet.FieldValue value) -> QuickbaseNet.Filter!
+QuickbaseNet.FilterField.AtLeast(QuickbaseNet.FieldValue value) -> QuickbaseNet.Filter!
+QuickbaseNet.FilterField.AtMost(QuickbaseNet.FieldValue value) -> QuickbaseNet.Filter!
+QuickbaseNet.FilterField.Before(QuickbaseNet.FieldValue value) -> QuickbaseNet.Filter!
+QuickbaseNet.FilterField.Contains(QuickbaseNet.FieldValue value) -> QuickbaseNet.Filter!
+QuickbaseNet.FilterField.DoesNotContain(QuickbaseNet.FieldValue value) -> QuickbaseNet.Filter!
+QuickbaseNet.FilterField.DoesNotHave(QuickbaseNet.FieldValue value) -> QuickbaseNet.Filter!
+QuickbaseNet.FilterField.DoesNotStartWith(QuickbaseNet.FieldValue value) -> QuickbaseNet.Filter!
+QuickbaseNet.FilterField.Equals(QuickbaseNet.FilterField other) -> bool
+QuickbaseNet.FilterField.FilterField() -> void
+QuickbaseNet.FilterField.Has(QuickbaseNet.FieldValue value) -> QuickbaseNet.Filter!
+QuickbaseNet.FilterField.InRange(QuickbaseNet.FieldValue range) -> QuickbaseNet.Filter!
+QuickbaseNet.FilterField.Is(QuickbaseNet.FieldValue value) -> QuickbaseNet.Filter!
+QuickbaseNet.FilterField.IsBlank() -> QuickbaseNet.Filter!
+QuickbaseNet.FilterField.IsChecked() -> QuickbaseNet.Filter!
+QuickbaseNet.FilterField.IsNot(QuickbaseNet.FieldValue value) -> QuickbaseNet.Filter!
+QuickbaseNet.FilterField.IsNotBlank() -> QuickbaseNet.Filter!
+QuickbaseNet.FilterField.IsUnchecked() -> QuickbaseNet.Filter!
+QuickbaseNet.FilterField.NotInRange(QuickbaseNet.FieldValue range) -> QuickbaseNet.Filter!
+QuickbaseNet.FilterField.OnOrAfter(QuickbaseNet.FieldValue value) -> QuickbaseNet.Filter!
+QuickbaseNet.FilterField.OnOrBefore(QuickbaseNet.FieldValue value) -> QuickbaseNet.Filter!
+QuickbaseNet.FilterField.Over(QuickbaseNet.FieldValue value) -> QuickbaseNet.Filter!
+QuickbaseNet.FilterField.StartsWith(QuickbaseNet.FieldValue value) -> QuickbaseNet.Filter!
+QuickbaseNet.FilterField.TrueValue(QuickbaseNet.FieldValue value) -> QuickbaseNet.Filter!
+QuickbaseNet.FilterField.Under(QuickbaseNet.FieldValue value) -> QuickbaseNet.Filter!
+QuickbaseNet.GroupBy
+QuickbaseNet.GroupBy.FieldId.get -> int
+QuickbaseNet.GroupBy.FieldId.init -> void
+QuickbaseNet.GroupBy.GroupBy(int FieldId, string! Grouping = "equal-values") -> void
+QuickbaseNet.GroupBy.Grouping.get -> string!
+QuickbaseNet.GroupBy.Grouping.init -> void
+QuickbaseNet.QueryOptions
+QuickbaseNet.QueryOptions.CompareWithAppLocalTime.get -> bool?
+QuickbaseNet.QueryOptions.CompareWithAppLocalTime.init -> void
+QuickbaseNet.QueryOptions.Skip.get -> int?
+QuickbaseNet.QueryOptions.Skip.init -> void
+QuickbaseNet.QueryOptions.Top.get -> int?
+QuickbaseNet.QueryOptions.Top.init -> void
 QuickbaseNet.QuickbaseClient
 QuickbaseNet.QuickbaseClient.Apps.get -> QuickbaseNet.AppsClient!
 QuickbaseNet.QuickbaseClient.QuickbaseClient(QuickbaseNet.QuickbaseOptions! options, Microsoft.Extensions.Logging.ILoggerFactory? loggerFactory = null, System.TimeProvider? timeProvider = null) -> void
 QuickbaseNet.QuickbaseClient.QuickbaseClient(System.Net.Http.HttpClient! httpClient, QuickbaseNet.QuickbaseOptions! options, Microsoft.Extensions.Logging.ILoggerFactory? loggerFactory = null, System.TimeProvider? timeProvider = null) -> void
+QuickbaseNet.QuickbaseClient.Records.get -> QuickbaseNet.RecordsClient!
 QuickbaseNet.QuickbaseException
 QuickbaseNet.QuickbaseException.Description.get -> string?
 QuickbaseNet.QuickbaseException.QuickbaseException() -> void
@@ -63,6 +116,59 @@ QuickbaseNet.QuickbaseToken.Value.get -> string!
 QuickbaseNet.QuickbaseTokenType
 QuickbaseNet.QuickbaseTokenType.Temporary = 1 -> QuickbaseNet.QuickbaseTokenType
 QuickbaseNet.QuickbaseTokenType.User = 0 -> QuickbaseNet.QuickbaseTokenType
+QuickbaseNet.Record
+QuickbaseNet.Record.ContainsKey(int key) -> bool
+QuickbaseNet.Record.Count.get -> int
+QuickbaseNet.Record.Get<T>(int fid) -> T?
+QuickbaseNet.Record.Get<T>(int fid, System.Text.Json.Serialization.Metadata.JsonTypeInfo<T>! typeInfo) -> T?
+QuickbaseNet.Record.GetBoolean(int fid) -> bool?
+QuickbaseNet.Record.GetDate(int fid) -> System.DateTime?
+QuickbaseNet.Record.GetDateTime(int fid) -> System.DateTimeOffset?
+QuickbaseNet.Record.GetDecimal(int fid) -> decimal?
+QuickbaseNet.Record.GetEnumerator() -> System.Collections.Generic.IEnumerator<System.Collections.Generic.KeyValuePair<int, System.Text.Json.JsonElement>>!
+QuickbaseNet.Record.GetInt64(int fid) -> long?
+QuickbaseNet.Record.GetString(int fid) -> string?
+QuickbaseNet.Record.Keys.get -> System.Collections.Generic.IEnumerable<int>!
+QuickbaseNet.Record.Record(System.Collections.Generic.IEnumerable<System.Collections.Generic.KeyValuePair<int, System.Text.Json.JsonElement>>! values) -> void
+QuickbaseNet.Record.Rid.get -> long?
+QuickbaseNet.Record.this[int key].get -> System.Text.Json.JsonElement
+QuickbaseNet.Record.TryGetValue(int key, out System.Text.Json.JsonElement value) -> bool
+QuickbaseNet.Record.Values.get -> System.Collections.Generic.IEnumerable<System.Text.Json.JsonElement>!
+QuickbaseNet.RecordPage<T>
+QuickbaseNet.RecordPage<T>.Fields.get -> System.Collections.Generic.IReadOnlyList<QuickbaseNet.ResultField!>!
+QuickbaseNet.RecordPage<T>.Fields.init -> void
+QuickbaseNet.RecordPage<T>.HasMore.get -> bool
+QuickbaseNet.RecordPage<T>.RecordPage(System.Collections.Generic.IReadOnlyList<T>! Records, System.Collections.Generic.IReadOnlyList<QuickbaseNet.ResultField!>! Fields, int TotalRecords, int Skip) -> void
+QuickbaseNet.RecordPage<T>.Records.get -> System.Collections.Generic.IReadOnlyList<T>!
+QuickbaseNet.RecordPage<T>.Records.init -> void
+QuickbaseNet.RecordPage<T>.Skip.get -> int
+QuickbaseNet.RecordPage<T>.Skip.init -> void
+QuickbaseNet.RecordPage<T>.TotalRecords.get -> int
+QuickbaseNet.RecordPage<T>.TotalRecords.init -> void
+QuickbaseNet.RecordQuery
+QuickbaseNet.RecordQuery.From.get -> string!
+QuickbaseNet.RecordQuery.From.init -> void
+QuickbaseNet.RecordQuery.GroupBy.get -> System.Collections.Generic.IReadOnlyList<QuickbaseNet.GroupBy!>?
+QuickbaseNet.RecordQuery.GroupBy.init -> void
+QuickbaseNet.RecordQuery.Options.get -> QuickbaseNet.QueryOptions?
+QuickbaseNet.RecordQuery.Options.init -> void
+QuickbaseNet.RecordQuery.Select.get -> System.Collections.Generic.IReadOnlyList<int>?
+QuickbaseNet.RecordQuery.Select.init -> void
+QuickbaseNet.RecordQuery.SortBy.get -> System.Collections.Generic.IReadOnlyList<QuickbaseNet.Sort!>?
+QuickbaseNet.RecordQuery.SortBy.init -> void
+QuickbaseNet.RecordQuery.Where.get -> string?
+QuickbaseNet.RecordQuery.Where.init -> void
+QuickbaseNet.RecordsClient
+QuickbaseNet.RecordsClient.QueryAllAsync(QuickbaseNet.RecordQuery! query, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IAsyncEnumerable<QuickbaseNet.Record!>!
+QuickbaseNet.RecordsClient.QueryAsync(QuickbaseNet.RecordQuery! query, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<QuickbaseNet.RecordPage<QuickbaseNet.Record!>!>!
+QuickbaseNet.ResultField
+QuickbaseNet.ResultField.Id.get -> int
+QuickbaseNet.ResultField.Id.init -> void
+QuickbaseNet.ResultField.Label.get -> string!
+QuickbaseNet.ResultField.Label.init -> void
+QuickbaseNet.ResultField.ResultField(int Id, string! Label, string! Type) -> void
+QuickbaseNet.ResultField.Type.get -> string!
+QuickbaseNet.ResultField.Type.init -> void
 QuickbaseNet.RetryHandler
 QuickbaseNet.RetryHandler.RetryHandler() -> void
 QuickbaseNet.RetryHandler.RetryHandler(QuickbaseNet.RetryOptions? options, System.TimeProvider? timeProvider = null, Microsoft.Extensions.Logging.ILogger<QuickbaseNet.RetryHandler!>? logger = null) -> void
@@ -74,5 +180,38 @@ QuickbaseNet.RetryOptions.MaxDelay.set -> void
 QuickbaseNet.RetryOptions.MaxRetries.get -> int
 QuickbaseNet.RetryOptions.MaxRetries.set -> void
 QuickbaseNet.RetryOptions.RetryOptions() -> void
+QuickbaseNet.Sort
+QuickbaseNet.Sort.FieldId.get -> int
+QuickbaseNet.Sort.FieldId.init -> void
+QuickbaseNet.Sort.Order.get -> QuickbaseNet.SortOrder
+QuickbaseNet.Sort.Order.init -> void
+QuickbaseNet.Sort.Sort(int FieldId, QuickbaseNet.SortOrder Order) -> void
+QuickbaseNet.SortOrder
+QuickbaseNet.SortOrder.Ascending = 0 -> QuickbaseNet.SortOrder
+QuickbaseNet.SortOrder.Descending = 1 -> QuickbaseNet.SortOrder
+static QuickbaseNet.FieldValue.Date(System.DateTime date) -> QuickbaseNet.FieldValue
+static QuickbaseNet.FieldValue.From(object? value) -> QuickbaseNet.FieldValue
+static QuickbaseNet.FieldValue.implicit operator QuickbaseNet.FieldValue(bool value) -> QuickbaseNet.FieldValue
+static QuickbaseNet.FieldValue.implicit operator QuickbaseNet.FieldValue(decimal value) -> QuickbaseNet.FieldValue
+static QuickbaseNet.FieldValue.implicit operator QuickbaseNet.FieldValue(double value) -> QuickbaseNet.FieldValue
+static QuickbaseNet.FieldValue.implicit operator QuickbaseNet.FieldValue(int value) -> QuickbaseNet.FieldValue
+static QuickbaseNet.FieldValue.implicit operator QuickbaseNet.FieldValue(long value) -> QuickbaseNet.FieldValue
+static QuickbaseNet.FieldValue.implicit operator QuickbaseNet.FieldValue(string![]? values) -> QuickbaseNet.FieldValue
+static QuickbaseNet.FieldValue.implicit operator QuickbaseNet.FieldValue(string? value) -> QuickbaseNet.FieldValue
+static QuickbaseNet.FieldValue.implicit operator QuickbaseNet.FieldValue(System.DateTime value) -> QuickbaseNet.FieldValue
+static QuickbaseNet.FieldValue.implicit operator QuickbaseNet.FieldValue(System.DateTimeOffset value) -> QuickbaseNet.FieldValue
+static QuickbaseNet.FieldValue.implicit operator QuickbaseNet.FieldValue(System.Text.Json.JsonElement value) -> QuickbaseNet.FieldValue
+static QuickbaseNet.FieldValue.Null.get -> QuickbaseNet.FieldValue
+static QuickbaseNet.FieldValue.operator !=(QuickbaseNet.FieldValue left, QuickbaseNet.FieldValue right) -> bool
+static QuickbaseNet.FieldValue.operator ==(QuickbaseNet.FieldValue left, QuickbaseNet.FieldValue right) -> bool
+static QuickbaseNet.Filter.All(params QuickbaseNet.Filter![]! filters) -> QuickbaseNet.Filter!
+static QuickbaseNet.Filter.Any(params QuickbaseNet.Filter![]! filters) -> QuickbaseNet.Filter!
+static QuickbaseNet.Filter.Fid(int fid) -> QuickbaseNet.FilterField
+static QuickbaseNet.Filter.implicit operator string!(QuickbaseNet.Filter! filter) -> string!
+static QuickbaseNet.Filter.Raw(string! where) -> QuickbaseNet.Filter!
+static QuickbaseNet.FilterField.operator !=(QuickbaseNet.FilterField left, QuickbaseNet.FilterField right) -> bool
+static QuickbaseNet.FilterField.operator ==(QuickbaseNet.FilterField left, QuickbaseNet.FilterField right) -> bool
 static QuickbaseNet.QuickbaseToken.Temporary(string! value) -> QuickbaseNet.QuickbaseToken!
 static QuickbaseNet.QuickbaseToken.User(string! value) -> QuickbaseNet.QuickbaseToken!
+static QuickbaseNet.Sort.Asc(int fid) -> QuickbaseNet.Sort!
+static QuickbaseNet.Sort.Desc(int fid) -> QuickbaseNet.Sort!

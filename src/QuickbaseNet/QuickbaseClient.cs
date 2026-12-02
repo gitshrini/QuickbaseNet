@@ -38,8 +38,12 @@ public sealed class QuickbaseClient
         var logger = (loggerFactory ?? NullLoggerFactory.Instance).CreateLogger("QuickbaseNet");
         var api = new ApiConnection(httpClient, options, logger, timeProvider ?? TimeProvider.System);
 
+        Records = new RecordsClient(api);
         Apps = new AppsClient(api);
     }
+
+    /// <summary>Record operations.</summary>
+    public RecordsClient Records { get; }
 
     /// <summary>App operations.</summary>
     public AppsClient Apps { get; }
