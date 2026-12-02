@@ -8,6 +8,7 @@
     <Project Path="tests/QuickbaseNet.Tests/QuickbaseNet.Tests.csproj" />
     <Project Path="tests/QuickbaseNet.Extensions.DependencyInjection.Tests/QuickbaseNet.Extensions.DependencyInjection.Tests.csproj" />
     <Project Path="tests/QuickbaseNet.IntegrationTests/QuickbaseNet.IntegrationTests.csproj" />
+    <Project Path="tests/ReadmeSnippets/ReadmeSnippets.csproj" />
   </Folder>
   <Folder Name="/samples/">
     <Project Path="samples/ConsoleSample/ConsoleSample.csproj" />
