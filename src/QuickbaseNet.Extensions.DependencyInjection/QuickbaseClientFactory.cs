@@ -11,7 +11,8 @@ public sealed class QuickbaseClientFactory
     private readonly ILoggerFactory? _loggerFactory;
     private readonly TimeProvider? _timeProvider;
 
-    /// <summary>Creates a factory. Normally resolved from the container.</summary>
+    /// <summary>Creates a factory.</summary>
+    /// <remarks>Normally resolved from the container.</remarks>
     public QuickbaseClientFactory(IHttpClientFactory httpClientFactory, IOptionsMonitor<QuickbaseOptions> options, ILoggerFactory? loggerFactory = null, TimeProvider? timeProvider = null)
     {
         _httpClientFactory = httpClientFactory;
@@ -20,7 +21,8 @@ public sealed class QuickbaseClientFactory
         _timeProvider = timeProvider;
     }
 
-    /// <summary>Creates a client for a registered name. Clients are cheap; the HTTP handlers behind them are pooled.</summary>
+    /// <summary>Creates a client for a registered name.</summary>
+    /// <remarks>Clients are cheap; the HTTP handlers behind them are pooled.</remarks>
     public QuickbaseClient Create(string name)
     {
         ArgumentNullException.ThrowIfNull(name);

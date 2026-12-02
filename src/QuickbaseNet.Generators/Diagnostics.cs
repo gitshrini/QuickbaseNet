@@ -9,7 +9,7 @@ internal static class Diagnostics
     public static readonly DiagnosticDescriptor NotPartial = new(
         "QBN001",
         "Mapped type is not partial",
-        "'{0}' has [Fid] properties but is not partial, so no mapper is generated. Mark it and any containing types partial, or use RecordMapper.Reflection<{0}>().",
+        "'{0}' has [Fid] properties but is not partial, so no mapper is generated. Mark it and any containing types partial. RecordMapper.Reflection<{0}>() works in the meantime.",
         Category,
         DiagnosticSeverity.Warning,
         isEnabledByDefault: true);
@@ -17,7 +17,7 @@ internal static class Diagnostics
     public static readonly DiagnosticDescriptor UnsupportedType = new(
         "QBN002",
         "Property type has no generated conversion",
-        "'{0}' is a {1}, which the generated mapper cannot convert. Use string, int, long, decimal, double, bool, DateTime, DateTimeOffset, DateOnly, string[] or JsonElement, or use RecordMapper.Reflection<T>().",
+        "'{0}' is a {1}, which the generated mapper cannot convert. Supported types are string, int, long, decimal, double, bool, DateTime, DateTimeOffset, DateOnly, string[] and JsonElement. RecordMapper.Reflection<T>() handles the rest.",
         Category,
         DiagnosticSeverity.Warning,
         isEnabledByDefault: true);

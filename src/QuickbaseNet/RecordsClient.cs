@@ -185,7 +185,7 @@ public sealed class RecordsClient
                 1 or 2 or 4 or 5 => true,
 
                 // Sending Record ID# while merging on another field makes Quickbase try to match on both.
-                // With no merge field set, the table's key field applies, and that is fid 3 unless someone changed it.
+                // With no merge field set the table's key field applies. That is fid 3 unless someone changed it.
                 3 => field.Value.IsNull || options.MergeFieldId is not (null or 3),
                 _ => field.Value.IsNull && !options.WriteNulls,
             };

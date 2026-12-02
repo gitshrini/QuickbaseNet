@@ -35,8 +35,8 @@ jobs:
       - run: dotnet pack --configuration Release --no-build --output artifacts
 
       # Trusted publishing swaps the workflow's OIDC token for a short-lived NuGet API key.
-      # It needs a trusted publishing policy on nuget.org for this repo and workflow, and the
-      # nuget.org profile name in the NUGET_USER secret. Without it we fall back to NUGET_API_KEY.
+      # It needs a trusted publishing policy on nuget.org for this repo and workflow. The
+      # nuget.org profile name goes in the NUGET_USER secret. Without it we fall back to NUGET_API_KEY.
       - name: NuGet login
         id: nuget-login
         if: env.NUGET_USER != ''

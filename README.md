@@ -219,7 +219,7 @@ builder.Services.AddOptions<QuickbaseOptions>()
 
 [`samples/FunctionsSync`](samples/FunctionsSync) is an isolated worker app on .NET 10. A timer trigger runs every 15 minutes, reads the projects changed since the last run and merges them into Azure SQL. The Function App's managed identity reads the Quickbase token from Key Vault and signs in to Azure SQL, so no secret sits in app settings.
 
-The parts worth reading are `VaultToken.cs`, which caches the secret for ten minutes so rotation needs no restart, and `SyncProjects.cs`, which explains why the watermark uses `OnOrAfter` and why records edited mid-sync are not lost. `sql/schema.sql` has the tables.
+Two files are worth reading. `VaultToken.cs` caches the secret for ten minutes so rotation needs no restart. `SyncProjects.cs` explains why the watermark uses `OnOrAfter` and why records edited mid-sync are not lost. `sql/schema.sql` has the tables.
 
 ## Observability
 

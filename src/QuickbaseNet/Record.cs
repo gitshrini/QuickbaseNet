@@ -29,7 +29,8 @@ public sealed class Record : IReadOnlyDictionary<int, JsonElement>
 
     internal Record(Dictionary<int, JsonElement> values) => _values = values;
 
-    /// <summary>Record ID# (fid 3), or null when it was not selected.</summary>
+    /// <summary>Record ID# (fid 3).</summary>
+    /// <remarks>Null when it was not selected.</remarks>
     public long? Rid => GetInt64(3);
 
     /// <inheritdoc />
@@ -56,7 +57,8 @@ public sealed class Record : IReadOnlyDictionary<int, JsonElement>
         return _values.TryGetValue(fid, out var value) && !FieldConvert.IsEmpty(value) ? value.Deserialize(typeInfo) : default;
     }
 
-    /// <summary>Reads a field as text. Numbers and booleans come back in their JSON form.</summary>
+    /// <summary>Reads a field as text.</summary>
+    /// <remarks>Numbers and booleans come back in their JSON form.</remarks>
     public string? GetString(int fid) => _values.TryGetValue(fid, out var value) ? FieldConvert.ToString(value) : null;
 
     /// <summary>Reads a numeric field.</summary>
@@ -68,7 +70,8 @@ public sealed class Record : IReadOnlyDictionary<int, JsonElement>
     /// <summary>Reads a checkbox field.</summary>
     public bool? GetBoolean(int fid) => _values.TryGetValue(fid, out var value) ? FieldConvert.ToBoolean(value, fid) : null;
 
-    /// <summary>Reads a date field. The time part is always midnight.</summary>
+    /// <summary>Reads a date field.</summary>
+    /// <remarks>The time part is always midnight.</remarks>
     public DateTime? GetDate(int fid) => _values.TryGetValue(fid, out var value) ? FieldConvert.ToDate(value, fid) : null;
 
     /// <summary>Reads a date/time field.</summary>

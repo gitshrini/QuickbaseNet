@@ -24,7 +24,7 @@ public static class RecordMapper
 
     /// <summary>Returns a mapper that reads <see cref="FidAttribute"/> properties through reflection.</summary>
     /// <remarks>
-    /// For types the generator skips: non-partial types, types from another assembly, or properties whose type
+    /// For types the generator skips: non-partial types, types from another assembly or properties whose type
     /// needs System.Text.Json to convert. Generated mappers are faster and safe under trimming and Native AOT.
     /// </remarks>
     [RequiresUnreferencedCode(ReflectionWarning)]

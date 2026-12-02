@@ -8,13 +8,15 @@ public sealed record RecordQuery
     /// <summary>Table dbid to query.</summary>
     public required string From { get; init; }
 
-    /// <summary>Fids to return. Quickbase returns the table's default columns when this is null.</summary>
+    /// <summary>Fids to return.</summary>
+    /// <remarks>Quickbase returns the table's default columns when this is null.</remarks>
     public IReadOnlyList<int>? Select { get; init; }
 
     /// <summary>Filter in Quickbase query syntax. Build one with <see cref="Filter"/>.</summary>
     public string? Where { get; init; }
 
-    /// <summary>Sort order. Quickbase uses the table's default sort when this is null.</summary>
+    /// <summary>Sort order.</summary>
+    /// <remarks>Quickbase uses the table's default sort when this is null.</remarks>
     public IReadOnlyList<Sort>? SortBy { get; init; }
 
     /// <summary>Grouping applied before sorting.</summary>
@@ -30,7 +32,8 @@ public sealed record QueryOptions
     /// <summary>Records to skip before the first one returned.</summary>
     public int? Skip { get; init; }
 
-    /// <summary>Most records to return. Quickbase can still return fewer.</summary>
+    /// <summary>Most records to return.</summary>
+    /// <remarks>Quickbase can still return fewer.</remarks>
     public int? Top { get; init; }
 
     /// <summary>Compare date/time values in the app's time zone instead of UTC.</summary>

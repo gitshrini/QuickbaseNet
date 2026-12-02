@@ -35,7 +35,8 @@ public sealed class QuickbaseException : Exception
         RequestId = requestId;
     }
 
-    /// <summary>HTTP status code of the response, or null when no response was received.</summary>
+    /// <summary>HTTP status code of the response.</summary>
+    /// <remarks>Null when no response was received.</remarks>
     public HttpStatusCode? StatusCode { get; }
 
     /// <summary>The <c>message</c> field from the error body.</summary>

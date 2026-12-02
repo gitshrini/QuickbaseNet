@@ -36,7 +36,8 @@ public sealed class Table
     /// <summary>Direction of the default sort, <c>ASC</c> or <c>DESC</c>.</summary>
     public string? DefaultSortOrder { get; init; }
 
-    /// <summary>Fid of the key field. Upserts merge on it when no merge field is given.</summary>
+    /// <summary>Fid of the key field.</summary>
+    /// <remarks>Upserts merge on it when no merge field is given.</remarks>
     public int? KeyFieldId { get; init; }
 
     /// <summary>Singular record name such as <c>Project</c>.</summary>
