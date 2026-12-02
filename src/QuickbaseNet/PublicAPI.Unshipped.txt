@@ -134,6 +134,15 @@ QuickbaseNet.Record.Rid.get -> long?
 QuickbaseNet.Record.this[int key].get -> System.Text.Json.JsonElement
 QuickbaseNet.Record.TryGetValue(int key, out System.Text.Json.JsonElement value) -> bool
 QuickbaseNet.Record.Values.get -> System.Collections.Generic.IEnumerable<System.Text.Json.JsonElement>!
+QuickbaseNet.RecordData
+QuickbaseNet.RecordData.Add(int fid, QuickbaseNet.FieldValue value) -> void
+QuickbaseNet.RecordData.Contains(int fid) -> bool
+QuickbaseNet.RecordData.Count.get -> int
+QuickbaseNet.RecordData.GetEnumerator() -> System.Collections.Generic.IEnumerator<System.Collections.Generic.KeyValuePair<int, QuickbaseNet.FieldValue>>!
+QuickbaseNet.RecordData.RecordData() -> void
+QuickbaseNet.RecordData.Remove(int fid) -> bool
+QuickbaseNet.RecordData.this[int fid].get -> QuickbaseNet.FieldValue
+QuickbaseNet.RecordData.this[int fid].set -> void
 QuickbaseNet.RecordPage<T>
 QuickbaseNet.RecordPage<T>.Fields.get -> System.Collections.Generic.IReadOnlyList<QuickbaseNet.ResultField!>!
 QuickbaseNet.RecordPage<T>.Fields.init -> void
@@ -161,6 +170,7 @@ QuickbaseNet.RecordQuery.Where.init -> void
 QuickbaseNet.RecordsClient
 QuickbaseNet.RecordsClient.QueryAllAsync(QuickbaseNet.RecordQuery! query, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IAsyncEnumerable<QuickbaseNet.Record!>!
 QuickbaseNet.RecordsClient.QueryAsync(QuickbaseNet.RecordQuery! query, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<QuickbaseNet.RecordPage<QuickbaseNet.Record!>!>!
+QuickbaseNet.RecordsClient.UpsertAsync(string! tableId, System.Collections.Generic.IEnumerable<QuickbaseNet.RecordData!>! records, QuickbaseNet.UpsertOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<QuickbaseNet.UpsertResult!>!
 QuickbaseNet.ResultField
 QuickbaseNet.ResultField.Id.get -> int
 QuickbaseNet.ResultField.Id.init -> void
@@ -189,6 +199,24 @@ QuickbaseNet.Sort.Sort(int FieldId, QuickbaseNet.SortOrder Order) -> void
 QuickbaseNet.SortOrder
 QuickbaseNet.SortOrder.Ascending = 0 -> QuickbaseNet.SortOrder
 QuickbaseNet.SortOrder.Descending = 1 -> QuickbaseNet.SortOrder
+QuickbaseNet.UpsertOptions
+QuickbaseNet.UpsertOptions.BatchSize.get -> int
+QuickbaseNet.UpsertOptions.BatchSize.init -> void
+QuickbaseNet.UpsertOptions.FieldsToReturn.get -> System.Collections.Generic.IReadOnlyList<int>?
+QuickbaseNet.UpsertOptions.FieldsToReturn.init -> void
+QuickbaseNet.UpsertOptions.MergeFieldId.get -> int?
+QuickbaseNet.UpsertOptions.MergeFieldId.init -> void
+QuickbaseNet.UpsertOptions.WriteNulls.get -> bool
+QuickbaseNet.UpsertOptions.WriteNulls.init -> void
+QuickbaseNet.UpsertResult
+QuickbaseNet.UpsertResult.CreatedRecordIds.get -> System.Collections.Generic.IReadOnlyList<long>!
+QuickbaseNet.UpsertResult.HasErrors.get -> bool
+QuickbaseNet.UpsertResult.LineErrors.get -> System.Collections.Generic.IReadOnlyDictionary<int, System.Collections.Generic.IReadOnlyList<string!>!>!
+QuickbaseNet.UpsertResult.Records.get -> System.Collections.Generic.IReadOnlyList<QuickbaseNet.Record!>!
+QuickbaseNet.UpsertResult.TotalProcessed.get -> int
+QuickbaseNet.UpsertResult.UnchangedRecordIds.get -> System.Collections.Generic.IReadOnlyList<long>!
+QuickbaseNet.UpsertResult.UpdatedRecordIds.get -> System.Collections.Generic.IReadOnlyList<long>!
+QuickbaseNet.UpsertResult.UpsertResult(System.Collections.Generic.IReadOnlyList<long>! createdRecordIds, System.Collections.Generic.IReadOnlyList<long>! updatedRecordIds, System.Collections.Generic.IReadOnlyList<long>! unchangedRecordIds, int totalProcessed, System.Collections.Generic.IReadOnlyDictionary<int, System.Collections.Generic.IReadOnlyList<string!>!>! lineErrors, System.Collections.Generic.IReadOnlyList<QuickbaseNet.Record!>! records) -> void
 static QuickbaseNet.FieldValue.Date(System.DateTime date) -> QuickbaseNet.FieldValue
 static QuickbaseNet.FieldValue.From(object? value) -> QuickbaseNet.FieldValue
 static QuickbaseNet.FieldValue.implicit operator QuickbaseNet.FieldValue(bool value) -> QuickbaseNet.FieldValue
