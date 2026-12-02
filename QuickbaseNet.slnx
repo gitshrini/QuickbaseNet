@@ -2,4 +2,7 @@
   <Folder Name="/src/">
     <Project Path="src/QuickbaseNet/QuickbaseNet.csproj" />
   </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/QuickbaseNet.Tests/QuickbaseNet.Tests.csproj" />
+  </Folder>
 </Solution>

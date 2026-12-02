@@ -1,0 +1,78 @@
+#nullable enable
+const QuickbaseNet.QuickbaseTelemetry.ActivitySourceName = "QuickbaseNet" -> string!
+const QuickbaseNet.QuickbaseTelemetry.MeterName = "QuickbaseNet" -> string!
+override QuickbaseNet.QuickbaseToken.ToString() -> string!
+QuickbaseNet.App
+QuickbaseNet.App.App() -> void
+QuickbaseNet.App.Created.get -> System.DateTimeOffset?
+QuickbaseNet.App.Created.init -> void
+QuickbaseNet.App.DateFormat.get -> string?
+QuickbaseNet.App.DateFormat.init -> void
+QuickbaseNet.App.Description.get -> string?
+QuickbaseNet.App.Description.init -> void
+QuickbaseNet.App.ExtensionData.get -> System.Collections.Generic.IDictionary<string!, System.Text.Json.JsonElement>?
+QuickbaseNet.App.ExtensionData.set -> void
+QuickbaseNet.App.HasEveryoneOnTheInternet.get -> bool?
+QuickbaseNet.App.HasEveryoneOnTheInternet.init -> void
+QuickbaseNet.App.Id.get -> string!
+QuickbaseNet.App.Id.init -> void
+QuickbaseNet.App.Name.get -> string!
+QuickbaseNet.App.Name.init -> void
+QuickbaseNet.App.TimeZone.get -> string?
+QuickbaseNet.App.TimeZone.init -> void
+QuickbaseNet.App.Updated.get -> System.DateTimeOffset?
+QuickbaseNet.App.Updated.init -> void
+QuickbaseNet.AppsClient
+QuickbaseNet.AppsClient.GetAsync(string! appId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<QuickbaseNet.App!>!
+QuickbaseNet.QuickbaseClient
+QuickbaseNet.QuickbaseClient.Apps.get -> QuickbaseNet.AppsClient!
+QuickbaseNet.QuickbaseClient.QuickbaseClient(QuickbaseNet.QuickbaseOptions! options, Microsoft.Extensions.Logging.ILoggerFactory? loggerFactory = null, System.TimeProvider? timeProvider = null) -> void
+QuickbaseNet.QuickbaseClient.QuickbaseClient(System.Net.Http.HttpClient! httpClient, QuickbaseNet.QuickbaseOptions! options, Microsoft.Extensions.Logging.ILoggerFactory? loggerFactory = null, System.TimeProvider? timeProvider = null) -> void
+QuickbaseNet.QuickbaseException
+QuickbaseNet.QuickbaseException.Description.get -> string?
+QuickbaseNet.QuickbaseException.QuickbaseException() -> void
+QuickbaseNet.QuickbaseException.QuickbaseException(string! message) -> void
+QuickbaseNet.QuickbaseException.QuickbaseException(string! message, System.Exception! innerException) -> void
+QuickbaseNet.QuickbaseException.QuickbaseException(System.Net.HttpStatusCode statusCode, string? quickbaseMessage, string? description, string? responseBody, string? requestId) -> void
+QuickbaseNet.QuickbaseException.QuickbaseMessage.get -> string?
+QuickbaseNet.QuickbaseException.RequestId.get -> string?
+QuickbaseNet.QuickbaseException.ResponseBody.get -> string?
+QuickbaseNet.QuickbaseException.StatusCode.get -> System.Net.HttpStatusCode?
+QuickbaseNet.QuickbaseOptions
+QuickbaseNet.QuickbaseOptions.BaseAddress.get -> System.Uri!
+QuickbaseNet.QuickbaseOptions.BaseAddress.set -> void
+QuickbaseNet.QuickbaseOptions.QuickbaseOptions() -> void
+QuickbaseNet.QuickbaseOptions.Realm.get -> string!
+QuickbaseNet.QuickbaseOptions.Realm.set -> void
+QuickbaseNet.QuickbaseOptions.Retry.get -> QuickbaseNet.RetryOptions!
+QuickbaseNet.QuickbaseOptions.Retry.set -> void
+QuickbaseNet.QuickbaseOptions.TempToken.get -> string?
+QuickbaseNet.QuickbaseOptions.TempToken.set -> void
+QuickbaseNet.QuickbaseOptions.Timeout.get -> System.TimeSpan
+QuickbaseNet.QuickbaseOptions.Timeout.set -> void
+QuickbaseNet.QuickbaseOptions.TokenSource.get -> System.Func<System.Threading.CancellationToken, System.Threading.Tasks.ValueTask<QuickbaseNet.QuickbaseToken!>>?
+QuickbaseNet.QuickbaseOptions.TokenSource.set -> void
+QuickbaseNet.QuickbaseOptions.UserAgent.get -> string?
+QuickbaseNet.QuickbaseOptions.UserAgent.set -> void
+QuickbaseNet.QuickbaseOptions.UserToken.get -> string?
+QuickbaseNet.QuickbaseOptions.UserToken.set -> void
+QuickbaseNet.QuickbaseTelemetry
+QuickbaseNet.QuickbaseToken
+QuickbaseNet.QuickbaseToken.Type.get -> QuickbaseNet.QuickbaseTokenType
+QuickbaseNet.QuickbaseToken.Value.get -> string!
+QuickbaseNet.QuickbaseTokenType
+QuickbaseNet.QuickbaseTokenType.Temporary = 1 -> QuickbaseNet.QuickbaseTokenType
+QuickbaseNet.QuickbaseTokenType.User = 0 -> QuickbaseNet.QuickbaseTokenType
+QuickbaseNet.RetryHandler
+QuickbaseNet.RetryHandler.RetryHandler() -> void
+QuickbaseNet.RetryHandler.RetryHandler(QuickbaseNet.RetryOptions? options, System.TimeProvider? timeProvider = null, Microsoft.Extensions.Logging.ILogger<QuickbaseNet.RetryHandler!>? logger = null) -> void
+QuickbaseNet.RetryOptions
+QuickbaseNet.RetryOptions.BaseDelay.get -> System.TimeSpan
+QuickbaseNet.RetryOptions.BaseDelay.set -> void
+QuickbaseNet.RetryOptions.MaxDelay.get -> System.TimeSpan
+QuickbaseNet.RetryOptions.MaxDelay.set -> void
+QuickbaseNet.RetryOptions.MaxRetries.get -> int
+QuickbaseNet.RetryOptions.MaxRetries.set -> void
+QuickbaseNet.RetryOptions.RetryOptions() -> void
+static QuickbaseNet.QuickbaseToken.Temporary(string! value) -> QuickbaseNet.QuickbaseToken!
+static QuickbaseNet.QuickbaseToken.User(string! value) -> QuickbaseNet.QuickbaseToken!

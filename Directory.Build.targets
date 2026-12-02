@@ -1,0 +1,6 @@
+<Project>
+  <!-- Docs are only required on shipped packages. Other projects still generate the file so IDE0005 runs on build. -->
+  <PropertyGroup Condition="'$(IsPackable)' != 'true'">
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+</Project>
