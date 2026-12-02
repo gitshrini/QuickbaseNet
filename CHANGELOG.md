@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-02
+
+First release, published as `QuickbaseDotNet` and `QuickbaseDotNet.Extensions.DependencyInjection`.
+
 ### Added
 
 - `QuickbaseClient` with `Records`, `Reports`, `Apps`, `Tables` and `Fields` operations.
@@ -19,4 +23,5 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - Tracing through the `QuickbaseNet` ActivitySource and metrics through the `QuickbaseNet` meter.
 - `QuickbaseNet.Extensions.DependencyInjection` with options validation, named and keyed clients and `RemoveRetryHandler`.
 
-[Unreleased]: https://github.com/gitshrini/QuickbaseNet/commits/main
+[Unreleased]: https://github.com/gitshrini/QuickbaseNet/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/gitshrini/QuickbaseNet/releases/tag/v0.1.0
