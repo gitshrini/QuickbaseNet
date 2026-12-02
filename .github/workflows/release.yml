@@ -1,0 +1,84 @@
+name: release
+
+on:
+  push:
+    tags: ['v*.*.*']
+
+permissions:
+  contents: write
+  id-token: write
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    environment: nuget
+    env:
+      NUGET_USER: ${{ secrets.NUGET_USER }}
+
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-dotnet@v5
+        with:
+          global-json-file: global.json
+
+      - run: dotnet build --configuration Release
+
+      - run: dotnet test --configuration Release --no-build
+
+      - run: dotnet pack --configuration Release --no-build --output artifacts
+
+      # Trusted publishing swaps the workflow's OIDC token for a short-lived NuGet API key.
+      # It needs a trusted publishing policy on nuget.org for this repo and workflow, and the
+      # nuget.org profile name in the NUGET_USER secret. Without it we fall back to NUGET_API_KEY.
+      - name: NuGet login
+        id: nuget-login
+        if: env.NUGET_USER != ''
+        continue-on-error: true
+        uses: NuGet/login@v1
+        with:
+          user: ${{ env.NUGET_USER }}
+
+      - name: Push to NuGet
+        env:
+          TRUSTED_KEY: ${{ steps.nuget-login.outputs.NUGET_API_KEY }}
+          FALLBACK_KEY: ${{ secrets.NUGET_API_KEY }}
+        run: |
+          key="${TRUSTED_KEY:-$FALLBACK_KEY}"
+          if [ -z "$key" ]; then
+            echo "::error::No NuGet credentials. Set up trusted publishing or add the NUGET_API_KEY secret."
+            exit 1
+          fi
+          [ -n "$TRUSTED_KEY" ] && echo "Publishing with trusted publishing" || echo "Publishing with NUGET_API_KEY"
+          # dotnet nuget push picks up the matching .snupkg files on its own.
+          dotnet nuget push "artifacts/*.nupkg" --api-key "$key" --source https://api.nuget.org/v3/index.json --skip-duplicate
+
+      - name: Release notes
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          awk -v v="$version" '
+            $0 ~ "^## \\[" v "\\]" { found = 1; next }
+            found && /^## \[/ { exit }
+            found { print }
+          ' CHANGELOG.md > notes.md
+          if [ ! -s notes.md ]; then
+            echo "No CHANGELOG section for $version, using generated notes."
+            echo "GENERATE=--generate-notes" >> "$GITHUB_ENV"
+          fi
+
+      - name: GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          prerelease=""
+          [[ "$GITHUB_REF_NAME" == *-* ]] && prerelease="--prerelease"
+          notes="--notes-file notes.md"
+          [ -n "$GENERATE" ] && notes="$GENERATE"
+          gh release create "$GITHUB_REF_NAME" artifacts/*.nupkg artifacts/*.snupkg \
+            --title "$GITHUB_REF_NAME" $notes $prerelease

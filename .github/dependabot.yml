@@ -1,0 +1,27 @@
+version: 2
+updates:
+  - package-ecosystem: nuget
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 10
+    groups:
+      microsoft-extensions:
+        patterns:
+          - Microsoft.Extensions.*
+          - System.*
+          - Microsoft.Bcl.*
+      test:
+        patterns:
+          - xunit*
+          - Microsoft.NET.Test.Sdk
+          - coverlet.*
+    ignore:
+      # The generator compiles against an old Roslyn on purpose so it loads in older SDKs and Visual Studio.
+      - dependency-name: Microsoft.CodeAnalysis.CSharp
+        update-types: [version-update:semver-major, version-update:semver-minor]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
