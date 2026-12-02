@@ -1,4 +1,7 @@
 #nullable enable
+abstract QuickbaseNet.RecordMapper<T>.Fids.get -> System.Collections.Generic.IReadOnlyList<int>!
+abstract QuickbaseNet.RecordMapper<T>.Read(QuickbaseNet.Record! record) -> T
+abstract QuickbaseNet.RecordMapper<T>.Write(T value, QuickbaseNet.RecordData! data) -> void
 const QuickbaseNet.QuickbaseTelemetry.ActivitySourceName = "QuickbaseNet" -> string!
 const QuickbaseNet.QuickbaseTelemetry.MeterName = "QuickbaseNet" -> string!
 override QuickbaseNet.FieldValue.Equals(object? obj) -> bool
@@ -30,6 +33,11 @@ QuickbaseNet.App.Updated.get -> System.DateTimeOffset?
 QuickbaseNet.App.Updated.init -> void
 QuickbaseNet.AppsClient
 QuickbaseNet.AppsClient.GetAsync(string! appId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<QuickbaseNet.App!>!
+QuickbaseNet.FidAttribute
+QuickbaseNet.FidAttribute.FidAttribute(int id) -> void
+QuickbaseNet.FidAttribute.Id.get -> int
+QuickbaseNet.FidAttribute.ReadOnly.get -> bool
+QuickbaseNet.FidAttribute.ReadOnly.set -> void
 QuickbaseNet.Field
 QuickbaseNet.Field.AppearsByDefault.get -> bool
 QuickbaseNet.Field.AppearsByDefault.init -> void
@@ -98,6 +106,8 @@ QuickbaseNet.GroupBy.FieldId.init -> void
 QuickbaseNet.GroupBy.GroupBy(int FieldId, string! Grouping = "equal-values") -> void
 QuickbaseNet.GroupBy.Grouping.get -> string!
 QuickbaseNet.GroupBy.Grouping.init -> void
+QuickbaseNet.IRecordMapped<T>
+QuickbaseNet.IRecordMapped<T>.Mapper.get -> QuickbaseNet.RecordMapper<T>!
 QuickbaseNet.QueryOptions
 QuickbaseNet.QueryOptions.CompareWithAppLocalTime.get -> bool?
 QuickbaseNet.QueryOptions.CompareWithAppLocalTime.init -> void
@@ -175,6 +185,9 @@ QuickbaseNet.RecordData.RecordData() -> void
 QuickbaseNet.RecordData.Remove(int fid) -> bool
 QuickbaseNet.RecordData.this[int fid].get -> QuickbaseNet.FieldValue
 QuickbaseNet.RecordData.this[int fid].set -> void
+QuickbaseNet.RecordMapper
+QuickbaseNet.RecordMapper<T>
+QuickbaseNet.RecordMapper<T>.RecordMapper() -> void
 QuickbaseNet.RecordPage<T>
 QuickbaseNet.RecordPage<T>.Fields.get -> System.Collections.Generic.IReadOnlyList<QuickbaseNet.ResultField!>!
 QuickbaseNet.RecordPage<T>.Fields.init -> void
@@ -202,8 +215,14 @@ QuickbaseNet.RecordQuery.Where.init -> void
 QuickbaseNet.RecordsClient
 QuickbaseNet.RecordsClient.DeleteAsync(string! tableId, string! where, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
 QuickbaseNet.RecordsClient.QueryAllAsync(QuickbaseNet.RecordQuery! query, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IAsyncEnumerable<QuickbaseNet.Record!>!
+QuickbaseNet.RecordsClient.QueryAllAsync<T>(QuickbaseNet.RecordQuery! query, QuickbaseNet.RecordMapper<T>! mapper, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IAsyncEnumerable<T>!
+QuickbaseNet.RecordsClient.QueryAllAsync<T>(QuickbaseNet.RecordQuery! query, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IAsyncEnumerable<T>!
 QuickbaseNet.RecordsClient.QueryAsync(QuickbaseNet.RecordQuery! query, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<QuickbaseNet.RecordPage<QuickbaseNet.Record!>!>!
+QuickbaseNet.RecordsClient.QueryAsync<T>(QuickbaseNet.RecordQuery! query, QuickbaseNet.RecordMapper<T>! mapper, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<QuickbaseNet.RecordPage<T>!>!
+QuickbaseNet.RecordsClient.QueryAsync<T>(QuickbaseNet.RecordQuery! query, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<QuickbaseNet.RecordPage<T>!>!
 QuickbaseNet.RecordsClient.UpsertAsync(string! tableId, System.Collections.Generic.IEnumerable<QuickbaseNet.RecordData!>! records, QuickbaseNet.UpsertOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<QuickbaseNet.UpsertResult!>!
+QuickbaseNet.RecordsClient.UpsertAsync<T>(string! tableId, System.Collections.Generic.IEnumerable<T>! records, QuickbaseNet.RecordMapper<T>! mapper, QuickbaseNet.UpsertOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<QuickbaseNet.UpsertResult!>!
+QuickbaseNet.RecordsClient.UpsertAsync<T>(string! tableId, System.Collections.Generic.IEnumerable<T>! records, QuickbaseNet.UpsertOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<QuickbaseNet.UpsertResult!>!
 QuickbaseNet.ReportsClient
 QuickbaseNet.ReportsClient.RunAllAsync(string! tableId, string! reportId, int? pageSize = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IAsyncEnumerable<QuickbaseNet.Record!>!
 QuickbaseNet.ReportsClient.RunAsync(string! tableId, string! reportId, int? skip = null, int? top = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<QuickbaseNet.RecordPage<QuickbaseNet.Record!>!>!
@@ -316,5 +335,6 @@ static QuickbaseNet.FilterField.operator !=(QuickbaseNet.FilterField left, Quick
 static QuickbaseNet.FilterField.operator ==(QuickbaseNet.FilterField left, QuickbaseNet.FilterField right) -> bool
 static QuickbaseNet.QuickbaseToken.Temporary(string! value) -> QuickbaseNet.QuickbaseToken!
 static QuickbaseNet.QuickbaseToken.User(string! value) -> QuickbaseNet.QuickbaseToken!
+static QuickbaseNet.RecordMapper.Reflection<T>() -> QuickbaseNet.RecordMapper<T>!
 static QuickbaseNet.Sort.Asc(int fid) -> QuickbaseNet.Sort!
 static QuickbaseNet.Sort.Desc(int fid) -> QuickbaseNet.Sort!

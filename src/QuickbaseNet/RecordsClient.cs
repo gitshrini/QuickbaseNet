@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using QuickbaseNet.Json;
 
 namespace QuickbaseNet;
@@ -39,6 +40,35 @@ public sealed class RecordsClient
             cancellationToken);
     }
 
+    /// <summary>Runs a query and maps one page of results to <typeparamref name="T"/>.</summary>
+    /// <remarks>Selects the mapped fids when <see cref="RecordQuery.Select"/> is null.</remarks>
+    public Task<RecordPage<T>> QueryAsync<T>(RecordQuery query, CancellationToken cancellationToken = default)
+        where T : IRecordMapped<T>, new()
+        => QueryAsync(query, RecordMapper.For<T>(), cancellationToken);
+
+    /// <summary>Runs a query and maps one page of results with the given mapper.</summary>
+    public async Task<RecordPage<T>> QueryAsync<T>(RecordQuery query, RecordMapper<T> mapper, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(mapper);
+        var page = await QueryAsync(SelectMapped(query, mapper), cancellationToken).ConfigureAwait(false);
+        return new RecordPage<T>([.. page.Records.Select(mapper.Read)], page.Fields, page.TotalRecords, page.Skip);
+    }
+
+    /// <summary>Streams every matching record mapped to <typeparamref name="T"/>.</summary>
+    public IAsyncEnumerable<T> QueryAllAsync<T>(RecordQuery query, CancellationToken cancellationToken = default)
+        where T : IRecordMapped<T>, new()
+        => QueryAllAsync(query, RecordMapper.For<T>(), cancellationToken);
+
+    /// <summary>Streams every matching record mapped with the given mapper.</summary>
+    public async IAsyncEnumerable<T> QueryAllAsync<T>(RecordQuery query, RecordMapper<T> mapper, [EnumeratorCancellation] CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(mapper);
+        await foreach (var record in QueryAllAsync(SelectMapped(query, mapper), cancellationToken).ConfigureAwait(false))
+        {
+            yield return mapper.Read(record);
+        }
+    }
+
     /// <summary>Creates or updates records in batches.</summary>
     /// <remarks>
     /// Nulls are skipped unless <see cref="UpsertOptions.WriteNulls"/> is set. Built-in read-only fields
@@ -71,6 +101,20 @@ public sealed class RecordsClient
         return result.ToResult();
     }
 
+    /// <summary>Creates or updates mapped objects in batches.</summary>
+    /// <remarks>Properties marked <see cref="FidAttribute.ReadOnly"/> are not sent. The other write rules match the <see cref="RecordData"/> overload.</remarks>
+    public Task<UpsertResult> UpsertAsync<T>(string tableId, IEnumerable<T> records, UpsertOptions? options = null, CancellationToken cancellationToken = default)
+        where T : IRecordMapped<T>, new()
+        => UpsertAsync(tableId, records, RecordMapper.For<T>(), options, cancellationToken);
+
+    /// <summary>Creates or updates objects in batches using the given mapper.</summary>
+    public Task<UpsertResult> UpsertAsync<T>(string tableId, IEnumerable<T> records, RecordMapper<T> mapper, UpsertOptions? options = null, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(records);
+        ArgumentNullException.ThrowIfNull(mapper);
+        return UpsertAsync(tableId, records.Select(item => ToData(item, mapper)), options, cancellationToken);
+    }
+
     /// <summary>Deletes every record that matches a filter and returns how many were deleted.</summary>
     /// <exception cref="ArgumentException"><paramref name="where"/> is empty. Use a filter that matches everything if you really mean it.</exception>
     public async Task<int> DeleteAsync(string tableId, string where, CancellationToken cancellationToken = default)
@@ -91,6 +135,19 @@ public sealed class RecordsClient
             cancellationToken).ConfigureAwait(false);
 
         return response.NumberDeleted;
+    }
+
+    private static RecordQuery SelectMapped<T>(RecordQuery query, RecordMapper<T> mapper)
+    {
+        ArgumentNullException.ThrowIfNull(query);
+        return query.Select is null ? query with { Select = mapper.Fids } : query;
+    }
+
+    private static RecordData ToData<T>(T item, RecordMapper<T> mapper)
+    {
+        var data = new RecordData();
+        mapper.Write(item, data);
+        return data;
     }
 
     private async Task SendBatchAsync(string tableId, List<RecordData> batch, UpsertOptions options, UpsertAccumulator result, CancellationToken cancellationToken)
