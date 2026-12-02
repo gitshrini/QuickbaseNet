@@ -2,7 +2,7 @@
 
 A .NET client for the Quickbase REST API v1 with typed record mapping, automatic paging, batched upserts and retries.
 
-[![Build](https://github.com/sbhogavalli/QuickbaseNet/actions/workflows/ci.yml/badge.svg)](https://github.com/sbhogavalli/QuickbaseNet/actions/workflows/ci.yml)
+[![Build](https://github.com/gitshrini/QuickbaseNet/actions/workflows/ci.yml/badge.svg)](https://github.com/gitshrini/QuickbaseNet/actions/workflows/ci.yml)
 [![NuGet](https://img.shields.io/nuget/v/QuickbaseNet.svg)](https://www.nuget.org/packages/QuickbaseNet)
 [![Downloads](https://img.shields.io/nuget/dt/QuickbaseNet.svg)](https://www.nuget.org/packages/QuickbaseNet)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)

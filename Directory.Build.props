@@ -20,8 +20,8 @@
     <Authors>Srinivas Bhogavalli</Authors>
     <Copyright>Copyright (c) 2026 Srinivas Bhogavalli</Copyright>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
-    <PackageProjectUrl>https://github.com/sbhogavalli/QuickbaseNet</PackageProjectUrl>
-    <RepositoryUrl>https://github.com/sbhogavalli/QuickbaseNet</RepositoryUrl>
+    <PackageProjectUrl>https://github.com/gitshrini/QuickbaseNet</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/gitshrini/QuickbaseNet</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
     <PackageTags>quickbase quickbase-api rest sdk client dotnet azure-functions low-code</PackageTags>
     <PackageIcon>icon.png</PackageIcon>

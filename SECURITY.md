@@ -2,7 +2,7 @@
 
 ## Reporting a vulnerability
 
-Please do not open a public issue. Use [private vulnerability reporting](https://github.com/sbhogavalli/QuickbaseNet/security/advisories/new) on this repository instead.
+Please do not open a public issue. Use [private vulnerability reporting](https://github.com/gitshrini/QuickbaseNet/security/advisories/new) on this repository instead.
 
 Include the version, what you found and how to reproduce it. You should get a reply within a week. Fixes ship as a patch release with a GitHub security advisory.
 
