@@ -78,6 +78,10 @@ public readonly struct FieldValue : IEquatable<FieldValue>
         DateTimeOffset date => date,
 #if NET
         DateOnly date => date,
+#else
+        // An app on .NET 6+ can still get this build, so recognize DateOnly without referencing it.
+        IFormattable date when date.GetType().FullName == "System.DateOnly" =>
+            Date(DateTime.ParseExact(date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), "yyyy-MM-dd", CultureInfo.InvariantCulture)),
 #endif
         string[] list => list,
         IEnumerable<string> list => list.ToArray(),
