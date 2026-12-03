@@ -28,7 +28,7 @@ body:
   - type: input
     id: version
     attributes:
-      label: QuickbaseNet version
+      label: QuickbaseDotNet version
     validations:
       required: true
   - type: input
