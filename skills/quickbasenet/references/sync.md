@@ -3,36 +3,45 @@
 The common job is to copy records that changed since the last run into another store, such as Azure SQL.
 
 ```csharp
-var watermark = await store.GetWatermarkAsync(cancellationToken);   // DateTimeOffset, start at DateTimeOffset.MinValue
-var newest = watermark;
+var since = await store.GetWatermarkAsync(cancellationToken);   // DateTimeOffset, start at DateTimeOffset.UnixEpoch
+var cursorModified = since;
+var cursorRid = 0L;
 
-var query = new RecordQuery
+while (true)
 {
-    From = tableId,
-    Where = Filter.Fid(2).OnOrAfter(watermark),
-    SortBy = [Sort.Asc(2)],
-};
-
-await foreach (var project in qb.Records.QueryAllAsync<Project>(query, cancellationToken))
-{
-    await store.MergeAsync(project, cancellationToken);   // keyed on Record ID#, so repeats are harmless
-    if (project.Modified > newest)
+    var page = await qb.Records.QueryAsync<Project>(new RecordQuery
     {
-        newest = project.Modified;
-    }
-}
+        From = tableId,
+        // Records after (cursorModified, cursorRid) in Date Modified, Record ID# order.
+        Where = Filter.Fid(2).OnOrAfter(cursorModified)
+            .And(Filter.Any(Filter.Fid(2).After(cursorModified), Filter.Fid(3).Over(cursorRid))),
+        SortBy = [Sort.Asc(2), Sort.Asc(3)],
+        Options = new QueryOptions { Top = 500 },
+    }, cancellationToken);
 
-await store.SetWatermarkAsync(newest, cancellationToken);
+    if (page.Records.Count == 0)
+    {
+        break;   // only an empty page means the end; a short page does not
+    }
+
+    var last = page.Records[^1];
+    cursorModified = last.Modified;
+    cursorRid = last.Rid;
+
+    // Keyed on Record ID#, so repeats are harmless. Rows and watermark in one transaction.
+    await store.SaveAsync(page.Records, watermark: cursorModified, cancellationToken);
+}
 ```
 
-Map fid 2 on the class as `[Fid(2, ReadOnly = true)] public DateTimeOffset Modified { get; set; }`.
+Map fid 2 on the class as `[Fid(2, ReadOnly = true)] public DateTimeOffset Modified { get; set; }` and fid 3 as `[Fid(3)] public long Rid { get; set; }`.
 
 ## Why it is written this way
 
-- **`OnOrAfter`, not `After`.** Two edits in the same millisecond as the watermark would be lost with `After`. `OnOrAfter` reads the boundary record again. The merge makes that harmless.
-- **The watermark is the newest Date Modified read, not the job's clock.** Clocks drift. A record edited while the job pages moves to the end of the sort order. Using the newest value actually read means it is picked up next run instead of skipped.
+- **Page by key, not with `QueryAllAsync`.** `QueryAllAsync` pages by offset, which is right for a full read but wrong when the sort key is Date Modified. An edit made while the job reads moves an already-read record to the end and shifts the rest back one place, so the next offset skips a record. The watermark then moves past it and no later run reads it. Asking for records after the last one received cannot skip anything.
+- **`OnOrAfter` for the first page.** The first query starts at the stored watermark with Record ID# 0, so records that share the watermark's millisecond are read again rather than lost. The merge makes the repeat harmless. The filter only compares timestamps with `OAF` and `AF`, never with an exact match.
+- **A short page is not the end.** Quickbase caps each response by payload size, so a page can hold fewer than `Top` records while more remain. Stop only on an empty page.
 - **Merge, do not insert.** Every run overlaps the last one by at least one record, so the target must upsert on Record ID#.
-- **Save the watermark with the data it covers, never before.** The sample writes each batch and its watermark in one transaction. If a run fails part way, the next run starts from the last saved watermark and redoes only the unsaved work.
+- **Save the watermark with the data it covers, never before.** The sample writes each page and its watermark in one transaction. If a run fails part way, the next run starts from the last saved watermark and redoes only the unsaved work.
 
 ## Deletes
 

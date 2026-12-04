@@ -261,7 +261,7 @@ For Copilot or any tool that reads `.github/skills`, `.claude/skills` or `.agent
 
 [`samples/FunctionsSync`](samples/FunctionsSync) is an isolated worker app on .NET 10. A timer trigger runs every 15 minutes, reads the projects changed since the last run and merges them into Azure SQL. The Function App's managed identity reads the Quickbase token from Key Vault and signs in to Azure SQL, so no secret sits in app settings.
 
-Two files are worth reading. `VaultToken.cs` caches the secret for ten minutes so rotation needs no restart. `SyncProjects.cs` explains why the watermark uses `OnOrAfter` and why records edited mid-sync are not lost. `sql/schema.sql` has the tables.
+Two files are worth reading. `VaultToken.cs` caches the secret for ten minutes so rotation needs no restart. `SyncProjects.cs` pages by key rather than by offset and explains why: an edit made while the sync reads moves a record to the end of the Date Modified order, and offset paging would skip the record behind it for good. `sql/schema.sql` has the tables.
 
 ## Observability
 

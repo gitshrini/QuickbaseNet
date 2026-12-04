@@ -11,6 +11,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - An agent skill in `skills/quickbasenet` for Claude Code, GitHub Copilot and other coding agents, installable as a Claude Code plugin.
 - `llms.txt` at the repository root.
 
+### Fixed
+
+- The FunctionsSync sample pages by key (Date Modified, Record ID#) instead of by offset. With offset paging, a record edited during a run moved to the end of the sort order and the record behind it could be skipped, after which the watermark moved past it and it was never synced.
+
 ## [0.1.0] - 2026-12-02
 
 First release, published as `QuickbaseDotNet` and `QuickbaseDotNet.Extensions.DependencyInjection`.
