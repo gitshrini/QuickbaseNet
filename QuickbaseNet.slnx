@@ -3,10 +3,12 @@
     <Project Path="src/QuickbaseNet/QuickbaseNet.csproj" />
     <Project Path="src/QuickbaseNet.Generators/QuickbaseNet.Generators.csproj" />
     <Project Path="src/QuickbaseNet.Extensions.DependencyInjection/QuickbaseNet.Extensions.DependencyInjection.csproj" />
+    <Project Path="src/QuickbaseNet.AI/QuickbaseNet.AI.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/QuickbaseNet.Tests/QuickbaseNet.Tests.csproj" />
     <Project Path="tests/QuickbaseNet.Extensions.DependencyInjection.Tests/QuickbaseNet.Extensions.DependencyInjection.Tests.csproj" />
+    <Project Path="tests/QuickbaseNet.AI.Tests/QuickbaseNet.AI.Tests.csproj" />
     <Project Path="tests/QuickbaseNet.IntegrationTests/QuickbaseNet.IntegrationTests.csproj" />
     <Project Path="tests/ReadmeSnippets/ReadmeSnippets.csproj" />
   </Folder>

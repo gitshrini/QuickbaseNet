@@ -15,6 +15,7 @@ public static partial class Snippets
     private static readonly QuickbaseClient qb = new(new QuickbaseOptions { Realm = "acme", UserToken = token });
     private static readonly HostApplicationBuilder builder = Host.CreateApplicationBuilder();
     private static readonly List<Project> projects = [];
+    private static readonly Microsoft.Extensions.AI.IChatClient chatClient = null!;
 }
 
 public sealed class LegacyProject

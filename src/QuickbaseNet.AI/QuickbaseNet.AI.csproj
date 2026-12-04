@@ -1,0 +1,38 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFrameworks>net10.0;netstandard2.0</TargetFrameworks>
+    <RootNamespace>QuickbaseNet.AI</RootNamespace>
+    <Description>Quickbase tools for Microsoft.Extensions.AI. Gives any IChatClient allowlisted reads of Quickbase apps, tables, records and reports, with opt-in writes that ask for approval.</Description>
+    <PackageId>QuickbaseDotNet.AI</PackageId>
+    <PackageTags>$(PackageTags) ai llm agents tools function-calling microsoft-extensions-ai</PackageTags>
+    <IsPackable>true</IsPackable>
+    <EnablePackageValidation>true</EnablePackageValidation>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(TargetFramework)' == 'net10.0'">
+    <IsAotCompatible>true</IsAotCompatible>
+    <IsTrimmable>true</IsTrimmable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="MinVer" PrivateAssets="all" />
+    <PackageReference Include="Microsoft.CodeAnalysis.PublicApiAnalyzers" PrivateAssets="all" />
+    <PackageReference Include="Microsoft.Extensions.AI.Abstractions" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\QuickbaseNet\QuickbaseNet.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="..\QuickbaseNet\Polyfills\*.cs" Link="Polyfills\%(Filename)%(Extension)" />
+    <InternalsVisibleTo Include="QuickbaseNet.AI.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="..\..\README.md" Pack="true" PackagePath="\" Visible="false" />
+    <None Include="..\..\assets\icon.png" Pack="true" PackagePath="\" Visible="false" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>QuickbaseNet.AI.Tests</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit.v3" />
+    <PackageReference Include="xunit.runner.visualstudio" PrivateAssets="all" />
+    <PackageReference Include="coverlet.collector" PrivateAssets="all" />
+    <PackageReference Include="Microsoft.Extensions.AI" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\QuickbaseNet.AI\QuickbaseNet.AI.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="..\QuickbaseNet.Tests\FakeHandler.cs" Link="FakeHandler.cs" />
+    <Using Include="Xunit" />
+    <Using Include="QuickbaseNet.Tests" />
+  </ItemGroup>
+
+</Project>

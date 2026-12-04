@@ -1,0 +1,17 @@
+{
+  "name": "quickbasenet",
+  "owner": {
+    "name": "Srinivas Bhogavalli",
+    "url": "https://github.com/gitshrini"
+  },
+  "description": "Skills for building .NET apps on Quickbase with the QuickbaseDotNet SDK.",
+  "plugins": [
+    {
+      "name": "quickbasenet",
+      "source": "./",
+      "description": "Teaches Claude Code the QuickbaseDotNet SDK: typed mapping, paging, upserts, filters, sync and AI tools.",
+      "category": "development",
+      "tags": ["quickbase", "dotnet", "csharp", "sdk"]
+    }
+  ]
+}

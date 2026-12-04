@@ -1,0 +1,39 @@
+# QuickbaseDotNet
+
+> .NET client for the Quickbase REST API v1. NuGet package `QuickbaseDotNet`, namespace `QuickbaseNet`. Typed record mapping through a source generator, paging that never skips records, batched upserts with line errors, a filter builder, retries and OpenTelemetry. Targets net10.0 and netstandard2.0. MIT licensed. Unofficial, not affiliated with Quickbase, Inc.
+
+Key facts for generating code:
+
+- Create the client with `new QuickbaseClient(new QuickbaseOptions { Realm = "acme", UserToken = token })` or register it with `services.AddQuickbase(configuration.GetSection("Quickbase"))`.
+- Operations are grouped as `qb.Records`, `qb.Reports`, `qb.Apps`, `qb.Tables` and `qb.Fields`. Every async method takes a `CancellationToken`.
+- Fields are addressed by numeric field ID (fid). Fid 3 is Record ID# and fid 2 is Date Modified in every table.
+- Use `QueryAllAsync` to read all records. Do not hand-write skip/top loops, because Quickbase can return short pages.
+- Build where clauses with `Filter.Fid(7).Is("Open")` instead of string concatenation.
+- Check `UpsertResult.LineErrors` after every upsert. Quickbase returns 200 when some rows fail.
+- `DeleteAsync` refuses an empty where clause.
+
+## Docs
+
+- [README](https://raw.githubusercontent.com/gitshrini/QuickbaseNet/main/README.md): install, quick start, typed mapping, paging, upserts, deletes, filters, dependency injection, AI tools, errors, retries and options
+- [Agent skill](https://raw.githubusercontent.com/gitshrini/QuickbaseNet/main/skills/quickbasenet/SKILL.md): task-focused guide for coding agents, with the pitfalls to avoid
+- [API reference](https://raw.githubusercontent.com/gitshrini/QuickbaseNet/main/skills/quickbasenet/references/api.md): every public type and method in all three packages
+- [Filters](https://raw.githubusercontent.com/gitshrini/QuickbaseNet/main/skills/quickbasenet/references/filters.md): filter methods, Quickbase operators and value formatting
+- [Incremental sync](https://raw.githubusercontent.com/gitshrini/QuickbaseNet/main/skills/quickbasenet/references/sync.md): Date Modified watermark pattern for copying changes to another store
+
+## Packages
+
+- [QuickbaseDotNet](https://www.nuget.org/packages/QuickbaseDotNet): the client
+- [QuickbaseDotNet.Extensions.DependencyInjection](https://www.nuget.org/packages/QuickbaseDotNet.Extensions.DependencyInjection): `AddQuickbase` for IServiceCollection, options validation and named clients
+- [QuickbaseDotNet.AI](https://www.nuget.org/packages/QuickbaseDotNet.AI): Microsoft.Extensions.AI tools for any IChatClient
+- [QuickbaseDotNet.Mcp](https://github.com/gitshrini/QuickbaseNet.Mcp): MCP server for Claude, GitHub Copilot and Cursor, built on this SDK
+
+## Examples
+
+- [Azure Functions sync](https://raw.githubusercontent.com/gitshrini/QuickbaseNet/main/samples/FunctionsSync/SyncProjects.cs): timer job that merges changed records into Azure SQL
+- [Console sample](https://raw.githubusercontent.com/gitshrini/QuickbaseNet/main/samples/ConsoleSample/Program.cs): lists fields, runs a filtered query and pages through a week of changes
+
+## Optional
+
+- [Changelog](https://raw.githubusercontent.com/gitshrini/QuickbaseNet/main/CHANGELOG.md)
+- [Contributing](https://raw.githubusercontent.com/gitshrini/QuickbaseNet/main/CONTRIBUTING.md)
+- [Quickbase REST API reference](https://developer.quickbase.com/)

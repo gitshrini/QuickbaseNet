@@ -1,0 +1,17 @@
+#nullable enable
+const QuickbaseNet.AI.QuickbaseToolOptions.DefaultTop = 25 -> int
+QuickbaseNet.AI.QuickbaseAITools
+QuickbaseNet.AI.QuickbaseToolOptions
+QuickbaseNet.AI.QuickbaseToolOptions.AllowWrites.get -> bool
+QuickbaseNet.AI.QuickbaseToolOptions.AllowWrites.set -> void
+QuickbaseNet.AI.QuickbaseToolOptions.Apps.get -> System.Collections.Generic.IList<string!>!
+QuickbaseNet.AI.QuickbaseToolOptions.MaxRecords.get -> int
+QuickbaseNet.AI.QuickbaseToolOptions.MaxRecords.set -> void
+QuickbaseNet.AI.QuickbaseToolOptions.MaxTextLength.get -> int
+QuickbaseNet.AI.QuickbaseToolOptions.MaxTextLength.set -> void
+QuickbaseNet.AI.QuickbaseToolOptions.NamePrefix.get -> string!
+QuickbaseNet.AI.QuickbaseToolOptions.NamePrefix.set -> void
+QuickbaseNet.AI.QuickbaseToolOptions.QuickbaseToolOptions() -> void
+QuickbaseNet.AI.QuickbaseToolOptions.RequireApprovalForWrites.get -> bool
+QuickbaseNet.AI.QuickbaseToolOptions.RequireApprovalForWrites.set -> void
+static QuickbaseNet.AI.QuickbaseAITools.AsAITools(this QuickbaseNet.QuickbaseClient! client, QuickbaseNet.AI.QuickbaseToolOptions! options) -> System.Collections.Generic.IList<Microsoft.Extensions.AI.AITool!>!
