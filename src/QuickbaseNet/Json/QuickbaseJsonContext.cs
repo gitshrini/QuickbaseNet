@@ -9,6 +9,7 @@ namespace QuickbaseNet.Json;
 [JsonSerializable(typeof(ErrorBody))]
 [JsonSerializable(typeof(App))]
 [JsonSerializable(typeof(Table))]
+[JsonSerializable(typeof(Field))]
 [JsonSerializable(typeof(List<Table>))]
 [JsonSerializable(typeof(List<Field>))]
 [JsonSerializable(typeof(RecordQuery))]

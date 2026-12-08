@@ -64,4 +64,18 @@ public sealed class MetadataTests
         Assert.True(fields[1].Required);
         Assert.Equal("[Qty]*[Price]", fields[2].Properties!.Value.GetProperty("formula").GetString());
     }
+
+    [Fact]
+    public async Task Gets_field()
+    {
+        var handler = new FakeHandler().RespondJson(
+            """{"id":6,"label":"Name","fieldType":"text","required":true}""");
+        var qb = TestClient.Create(handler);
+
+        var field = await qb.Fields.GetAsync("bqx7xre7m", 6, TestContext.Current.CancellationToken);
+
+        Assert.Equal("https://api.quickbase.com/v1/fields/6?tableId=bqx7xre7m", handler.Requests[0].Uri.ToString());
+        Assert.Equal(6, field.Id);
+        Assert.Equal("Name", field.Label);
+    }
 }
