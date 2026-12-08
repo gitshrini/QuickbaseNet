@@ -15,6 +15,18 @@ dotnet add package QuickbaseDotNet
 
 The package is `QuickbaseDotNet` and the namespace is `QuickbaseNet`.
 
+## Why use it
+
+Calling the Quickbase API with `HttpClient` is easy until the table gets big. These are the problems this library solves so you don't have to:
+
+- **Records go missing on large tables.** Quickbase caps each response by size, so a page can hold fewer records than you asked for even when more remain. Paging by `top` skips the rest without an error. `QueryAllAsync` pages by what actually arrived. See [Paging](#paging).
+- **Upsert errors point at the wrong row.** Quickbase numbers line errors per request, so in batched writes the row numbers stop matching your input. The client renumbers them against your full list. See [Upserts](#upserts).
+- **429s and gateway errors.** Retries honor `Retry-After`, back off with jitter and resend the same body. See [Retries](#retries).
+- **Field IDs everywhere.** Put `[Fid(6)]` on a property and a source generator writes the mapping at build time, with no reflection, so it works under trimming and Native AOT. See [Typed mapping](#typed-mapping).
+- **Old projects.** It targets `netstandard2.0`, so it runs on .NET Framework 4.6.2 and later as well as .NET 10.
+
+The older Quickbase C# SDK targets the XML API and is no longer maintained. This library uses the REST API (v1).
+
 ## Quick start
 
 ```csharp
