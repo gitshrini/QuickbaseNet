@@ -49,4 +49,18 @@ public sealed class ErrorTests
         Assert.Equal(HttpStatusCode.Unauthorized, ex.StatusCode);
         Assert.Equal("Quickbase returned 401: Unauthorized.", ex.Message);
     }
+
+    [Fact]
+    public async Task Get_field_not_found_throws()
+    {
+        var handler = new FakeHandler().Respond(
+            HttpStatusCode.NotFound,
+            """{"message":"Not Found","description":"Field not found."}""");
+        var qb = TestClient.Create(handler);
+
+        var ex = await Assert.ThrowsAsync<QuickbaseException>(
+            () => qb.Fields.GetAsync("bqx7xre7m", 999, TestContext.Current.CancellationToken));
+
+        Assert.Equal(HttpStatusCode.NotFound, ex.StatusCode);
+    }
 }

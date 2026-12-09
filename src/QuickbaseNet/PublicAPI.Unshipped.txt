@@ -66,6 +66,7 @@ QuickbaseNet.Field.Required.init -> void
 QuickbaseNet.Field.Unique.get -> bool
 QuickbaseNet.Field.Unique.init -> void
 QuickbaseNet.FieldsClient
+QuickbaseNet.FieldsClient.GetAsync(string! tableId, int fieldId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<QuickbaseNet.Field!>!
 QuickbaseNet.FieldsClient.ListAsync(string! tableId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<QuickbaseNet.Field!>!>!
 QuickbaseNet.FieldValue
 QuickbaseNet.FieldValue.Equals(QuickbaseNet.FieldValue other) -> bool
