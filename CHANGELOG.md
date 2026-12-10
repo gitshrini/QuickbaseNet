@@ -7,15 +7,24 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Added
 
-- `FieldsClient.GetAsync(tableId, fieldId)` to fetch one field.
-- `ReportsClient.ListAsync` and `GetAsync` for report metadata (`GET /reports` and `GET /reports/{reportId}`).
 - `QuickbaseDotNet.AI`, a new package with Microsoft.Extensions.AI tools for any `IChatClient`. `AsAITools` gives a model allowlisted reads of apps, tables, records and reports. Upserts and deletes are opt-in and ask for approval by default.
 - An agent skill in `skills/quickbasenet` for Claude Code, GitHub Copilot and other coding agents, installable as a Claude Code plugin.
 - `llms.txt` at the repository root.
 
+## [0.2.0] - 2026-12-10
+
+### Added
+
+- `FieldsClient.GetAsync(tableId, fieldId)` to fetch one field.
+- `ReportsClient.ListAsync` and `GetAsync` for report metadata (`GET /reports` and `GET /reports/{reportId}`).
+
 ### Fixed
 
 - The FunctionsSync sample pages by key (Date Modified, Record ID#) instead of by offset. With offset paging, a record edited during a run moved to the end of the sort order and the record behind it could be skipped, after which the watermark moved past it and it was never synced.
+
+### Security
+
+- Updated System.Text.Json to 10.0.16 (CVE-2026-128145, GHSA-jhxf-6qff-p2jg) and the other 10.0.x runtime packages to match.
 
 ## [0.1.0] - 2026-12-02
 
@@ -35,5 +44,6 @@ First release, published as `QuickbaseDotNet` and `QuickbaseDotNet.Extensions.De
 - Tracing through the `QuickbaseNet` ActivitySource and metrics through the `QuickbaseNet` meter.
 - `QuickbaseNet.Extensions.DependencyInjection` with options validation, named and keyed clients and `RemoveRetryHandler`.
 
-[Unreleased]: https://github.com/gitshrini/QuickbaseNet/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/gitshrini/QuickbaseNet/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/gitshrini/QuickbaseNet/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/gitshrini/QuickbaseNet/releases/tag/v0.1.0

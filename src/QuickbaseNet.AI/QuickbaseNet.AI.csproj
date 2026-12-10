@@ -6,7 +6,7 @@
     <Description>Quickbase tools for Microsoft.Extensions.AI. Gives any IChatClient allowlisted reads of Quickbase apps, tables, records and reports, with opt-in writes that ask for approval.</Description>
     <PackageId>QuickbaseDotNet.AI</PackageId>
     <PackageTags>$(PackageTags) ai llm agents tools function-calling microsoft-extensions-ai</PackageTags>
-    <IsPackable>true</IsPackable>
+    <IsPackable>false</IsPackable>
     <EnablePackageValidation>true</EnablePackageValidation>
   </PropertyGroup>
 
