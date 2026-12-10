@@ -24,7 +24,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Security
 
-- Updated System.Text.Json to 10.0.16 (CVE-2026-128145, GHSA-jhxf-6qff-p2jg).
+- Updated System.Text.Json to 10.0.16 (CVE-2026-128145, GHSA-jhxf-6qff-p2jg) and the other 10.0.x runtime packages to match.
 
 ## [0.1.0] - 2026-12-02
 
