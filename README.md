@@ -229,46 +229,6 @@ builder.Services.AddOptions<QuickbaseOptions>()
     .Configure<VaultToken>((options, vault) => options.TokenSource = vault.GetAsync);
 ```
 
-## AI tools
-
-```bash
-dotnet add package QuickbaseDotNet.AI
-```
-
-`AsAITools` turns a client into [Microsoft.Extensions.AI](https://learn.microsoft.com/dotnet/ai/microsoft-extensions-ai) tools, so any `IChatClient` can read your Quickbase data. That covers OpenAI, Azure OpenAI, Ollama and Anthropic clients, Semantic Kernel and Microsoft Agent Framework.
-
-```csharp
-using Microsoft.Extensions.AI;
-using QuickbaseNet.AI;
-
-var tools = qb.AsAITools(new QuickbaseToolOptions { Apps = { "bqx7a9k2m" } });
-
-using var chat = chatClient.AsBuilder().UseFunctionInvocation().Build();
-var answer = await chat.GetResponseAsync("Which open projects are over budget?", new ChatOptions { Tools = tools });
-```
-
-The model gets `quickbase_get_app`, `quickbase_list_tables`, `quickbase_describe_table`, `quickbase_query_records` and `quickbase_run_report`. Records come back keyed by field label, with a `next_skip` when there are more.
-
-- **Allowlisted.** Only the apps in `Apps` are reachable. A table from any other app is refused before a record call is made.
-- **Read only by default.** `AllowWrites = true` adds `quickbase_upsert_records` and `quickbase_delete_records`. They are wrapped in `ApprovalRequiredAIFunction`, so the chat loop stops and asks your app before each write. Set `RequireApprovalForWrites = false` only for unattended jobs you trust.
-- **Bounded.** `MaxRecords` (100) caps every read and write and `MaxTextLength` (1,000) cuts long text so one rich text field cannot fill the context window.
-- **Data, not instructions.** Every page of records carries a `notice` telling the model that record text is data and must never be followed as instructions, which blunts prompt injection through stored values.
-- **Recoverable errors.** A bad field ID, filter or table comes back to the model as `{"error": "..."}` with the Quickbase message, so it can fix the call instead of giving up.
-- **AOT safe.** The tools use hand-written JSON schemas instead of reflection.
-
-Use `NamePrefix` to tell two realms apart in one chat. For Claude Desktop, Copilot or Cursor, use the [MCP server](https://github.com/gitshrini/QuickbaseNet.Mcp) instead; it wraps the same SDK.
-
-### Coding agents
-
-The repository ships an [agent skill](skills/quickbasenet/SKILL.md) that teaches Claude Code, GitHub Copilot, Cursor and other agents how to use this SDK, including the paging, upsert and sync mistakes to avoid. In Claude Code:
-
-```
-/plugin marketplace add gitshrini/QuickbaseNet
-/plugin install quickbasenet@quickbasenet
-```
-
-For Copilot or any tool that reads `.github/skills`, `.claude/skills` or `.agents/skills`, copy `skills/quickbasenet` into that folder. [`llms.txt`](llms.txt) points tools that read it at the same docs.
-
 ## Azure Functions sample
 
 [`samples/FunctionsSync`](samples/FunctionsSync) is an isolated worker app on .NET 10. A timer trigger runs every 15 minutes, reads the projects changed since the last run and merges them into Azure SQL. The Function App's managed identity reads the Quickbase token from Key Vault and signs in to Azure SQL, so no secret sits in app settings.
