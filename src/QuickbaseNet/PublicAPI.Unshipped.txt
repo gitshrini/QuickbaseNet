@@ -224,7 +224,19 @@ QuickbaseNet.RecordsClient.QueryAsync<T>(QuickbaseNet.RecordQuery! query, System
 QuickbaseNet.RecordsClient.UpsertAsync(string! tableId, System.Collections.Generic.IEnumerable<QuickbaseNet.RecordData!>! records, QuickbaseNet.UpsertOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<QuickbaseNet.UpsertResult!>!
 QuickbaseNet.RecordsClient.UpsertAsync<T>(string! tableId, System.Collections.Generic.IEnumerable<T>! records, QuickbaseNet.RecordMapper<T>! mapper, QuickbaseNet.UpsertOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<QuickbaseNet.UpsertResult!>!
 QuickbaseNet.RecordsClient.UpsertAsync<T>(string! tableId, System.Collections.Generic.IEnumerable<T>! records, QuickbaseNet.UpsertOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<QuickbaseNet.UpsertResult!>!
+QuickbaseNet.Report
+QuickbaseNet.Report.Description.get -> string?
+QuickbaseNet.Report.Description.init -> void
+QuickbaseNet.Report.Id.get -> string!
+QuickbaseNet.Report.Id.init -> void
+QuickbaseNet.Report.Name.get -> string!
+QuickbaseNet.Report.Name.init -> void
+QuickbaseNet.Report.Report() -> void
+QuickbaseNet.Report.Type.get -> string!
+QuickbaseNet.Report.Type.init -> void
 QuickbaseNet.ReportsClient
+QuickbaseNet.ReportsClient.GetAsync(string! tableId, string! reportId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<QuickbaseNet.Report!>!
+QuickbaseNet.ReportsClient.ListAsync(string! tableId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<QuickbaseNet.Report!>!>!
 QuickbaseNet.ReportsClient.RunAllAsync(string! tableId, string! reportId, int? pageSize = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IAsyncEnumerable<QuickbaseNet.Record!>!
 QuickbaseNet.ReportsClient.RunAsync(string! tableId, string! reportId, int? skip = null, int? top = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<QuickbaseNet.RecordPage<QuickbaseNet.Record!>!>!
 QuickbaseNet.ResultField

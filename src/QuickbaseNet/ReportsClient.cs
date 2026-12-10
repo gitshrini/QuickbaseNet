@@ -46,4 +46,33 @@ public sealed class ReportsClient
     /// <param name="cancellationToken">Cancels the enumeration.</param>
     public IAsyncEnumerable<Record> RunAllAsync(string tableId, string reportId, int? pageSize = null, CancellationToken cancellationToken = default) =>
         Paging.ReadAllAsync((skip, ct) => RunAsync(tableId, reportId, skip, pageSize, ct), 0, _api.Logger, cancellationToken);
+
+    /// <summary>Lists the reports in a table.</summary>
+    /// <param name="tableId">Table whose reports to list.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    public async Task<IReadOnlyList<Report>> ListAsync(string tableId, CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(tableId);
+        return await _api.SendAsync(
+            "reports.list", tableId, HttpMethod.Get, "reports?tableId=" + Uri.EscapeDataString(tableId), null,
+            QuickbaseJsonContext.Default.ListReport, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>Gets one report's metadata.</summary>
+    /// <param name="tableId">Table the report belongs to.</param>
+    /// <param name="reportId">Report ID as shown in the report's URL.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    public Task<Report> GetAsync(string tableId, string reportId, CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(tableId);
+        ArgumentException.ThrowIfNullOrWhiteSpace(reportId);
+        return _api.SendAsync(
+            "reports.get",
+            tableId,
+            HttpMethod.Get,
+            $"reports/{Uri.EscapeDataString(reportId)}?tableId={Uri.EscapeDataString(tableId)}",
+            null,
+            QuickbaseJsonContext.Default.Report,
+            cancellationToken);
+    }
 }

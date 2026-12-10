@@ -40,4 +40,36 @@ public sealed class ReportTests
         Assert.Equal(7, records.Count);
         Assert.EndsWith("skip=3&top=5", handler.Requests[1].Uri.Query, StringComparison.Ordinal);
     }
+
+    [Fact]
+    public async Task Lists_reports_for_a_table()
+    {
+        var handler = new FakeHandler().RespondJson(
+            """[{"id":"7","name":"Open","type":"table","description":"Open items"},{"id":"8","name":"By status","type":"summary"}]""");
+        var qb = TestClient.Create(handler);
+
+        var reports = await qb.Reports.ListAsync("bqx7xre7m", TestContext.Current.CancellationToken);
+
+        Assert.Equal("https://api.quickbase.com/v1/reports?tableId=bqx7xre7m", handler.Requests[0].Uri.ToString());
+        Assert.Equal(2, reports.Count);
+        Assert.Equal("7", reports[0].Id);
+        Assert.Equal("Open", reports[0].Name);
+        Assert.Equal("table", reports[0].Type);
+    }
+
+    [Fact]
+    public async Task Gets_report_metadata_by_id()
+    {
+        var handler = new FakeHandler().RespondJson(
+            """{"id":"7","name":"Open","type":"table","description":"Open items"}""");
+        var qb = TestClient.Create(handler);
+
+        var report = await qb.Reports.GetAsync("bqx7xre7m", "7", TestContext.Current.CancellationToken);
+
+        Assert.Equal("https://api.quickbase.com/v1/reports/7?tableId=bqx7xre7m", handler.Requests[0].Uri.ToString());
+        Assert.Equal("7", report.Id);
+        Assert.Equal("Open", report.Name);
+        Assert.Equal("table", report.Type);
+        Assert.Equal("Open items", report.Description);
+    }
 }
