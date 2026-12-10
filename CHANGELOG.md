@@ -22,6 +22,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 - The FunctionsSync sample pages by key (Date Modified, Record ID#) instead of by offset. With offset paging, a record edited during a run moved to the end of the sort order and the record behind it could be skipped, after which the watermark moved past it and it was never synced.
 
+### Security
+
+- Updated System.Text.Json to 10.0.16 (CVE-2026-128145, GHSA-jhxf-6qff-p2jg).
+
 ## [0.1.0] - 2026-12-02
 
 First release, published as `QuickbaseDotNet` and `QuickbaseDotNet.Extensions.DependencyInjection`.
