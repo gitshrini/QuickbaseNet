@@ -1,0 +1,72 @@
+{
+  "Table": "bwjywva76",
+  "MinDateModified": "2026-12-13T02:44:25Z",
+  "MaxDateModified": "2026-12-13T02:45:42Z",
+  "T": "2026-12-13T02:45:03.500Z",
+  "TEpochMs": 1797129903500,
+  "Records": 2000,
+  "Results": [
+    {
+      "Format": "iso-ms-z",
+      "Operator": "OAF",
+      "Where": "{2.OAF.'2026-12-13T02:45:03.500Z'}",
+      "TotalRecords": 30,
+      "Error": null
+    },
+    {
+      "Format": "iso-ms-z",
+      "Operator": "AF",
+      "Where": "{2.AF.'2026-12-13T02:45:03.500Z'}",
+      "TotalRecords": 30,
+      "Error": null
+    },
+    {
+      "Format": "epoch-ms",
+      "Operator": "OAF",
+      "Where": "{2.OAF.1797129903500}",
+      "TotalRecords": 30,
+      "Error": null
+    },
+    {
+      "Format": "epoch-ms",
+      "Operator": "AF",
+      "Where": "{2.AF.1797129903500}",
+      "TotalRecords": 30,
+      "Error": null
+    },
+    {
+      "Format": "date-only",
+      "Operator": "OAF",
+      "Where": "{2.OAF.'2026-12-13'}",
+      "TotalRecords": 0,
+      "Error": null
+    },
+    {
+      "Format": "date-only",
+      "Operator": "AF",
+      "Where": "{2.AF.'2026-12-13'}",
+      "TotalRecords": 0,
+      "Error": null
+    },
+    {
+      "Format": "iso-ms-z",
+      "Operator": "EX",
+      "Where": "{2.EX.'2026-12-13T02:44:25.000Z'}",
+      "TotalRecords": 0,
+      "Error": null
+    },
+    {
+      "Format": "iso-ms-z",
+      "Operator": "OBF",
+      "Where": "{2.OBF.'2026-12-13T02:44:25.999Z'}",
+      "TotalRecords": 1959,
+      "Error": null
+    }
+  ],
+  "Findings": [
+    "ISO with milliseconds and epoch milliseconds both compare at sub-second precision: 30 of 2,000 records fall after T.",
+    "Date only matched 0 records for both operators, consistent with the date being read in the realm's local time zone.",
+    "The API returns Date Modified truncated to whole seconds while the stored value keeps milliseconds: 1,959 records fall inside 02:44:25.000-02:44:25.999, yet EX on 02:44:25.000 matches none.",
+    "A keyset cursor built from the returned value therefore never passes a second that holds more than one page of records."
+  ]
+}
