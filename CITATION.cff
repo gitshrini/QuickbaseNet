@@ -1,0 +1,16 @@
+cff-version: 1.2.0
+message: "If you use QuickbaseNet or its experiments, please cite it as below."
+title: "QuickbaseNet: a .NET client for the Quickbase REST API"
+type: software
+authors:
+  - family-names: Bhogavalli
+    given-names: Srinivas
+    email: sbhogavalli85@gmail.com
+repository-code: "https://github.com/gitshrini/QuickbaseNet"
+license: MIT
+keywords:
+  - Quickbase
+  - low-code
+  - .NET
+  - data integration
+  - incremental sync
