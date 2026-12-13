@@ -3,86 +3,86 @@ using System.Text.Json.Nodes;
 namespace QuickbaseNet.Experiments;
 
 /// <summary>
-/// Creates the test app: three tables of 10, 50 and 200 text fields plus one numeric field each,
-/// filled with deterministic synthetic text. Nothing here comes from real data.
+/// Creates two small apps with deterministic synthetic data, sized for the free Builder plan
+/// (1 MB of data per app, 1,000 API calls a month). Nothing here comes from real data.
+/// <list type="bullet">
+/// <item>Sync: 2,000 short rows, edited during the keyset experiment and used for the upsert experiment.</item>
+/// <item>Wide: 220 rows of 20 text fields with 180 characters each, close to the per-app limit, for the paging experiment.</item>
+/// </list>
 /// </summary>
 internal static class Setup
 {
-    public static async Task RunAsync(int narrowRows, int mediumRows, int wideRows, CancellationToken ct)
+    public static async Task RunAsync(CancellationToken ct)
     {
         using var raw = new RawApi();
         var qb = Clients.Library();
 
+        var sync = await CreateAsync(raw, "QuickbaseNet experiments: sync", "Sync", textFields: 1, textLength: 20, ct);
+        sync = sync with { Records = 2000 };
+        await SeedAsync(qb, sync, batch: 1000, ct);
+
+        var wide = await CreateAsync(raw, "QuickbaseNet experiments: wide", "Wide", textFields: 20, textLength: 180, ct);
+        wide = wide with { Records = 220 };
+        await SeedAsync(qb, wide, batch: 110, ct);
+
+        Env.Save("setup", new TestSetup(sync, wide));
+        Console.WriteLine($"Setup used {CallCounter.Calls} API calls.");
+    }
+
+    private static async Task<TestTable> CreateAsync(RawApi raw, string appName, string tableName, int textFields, int textLength, CancellationToken ct)
+    {
+        // assignToken gives the user token running this access to the new app.
         var app = await raw.PostAsync("apps", new JsonObject
         {
-            ["name"] = "QuickbaseNet experiments",
+            ["name"] = appName,
             ["description"] = "Synthetic data for reproducible QuickbaseNet experiments",
             ["assignToken"] = true,
         }, ct);
         var appId = app["id"]!.GetValue<string>();
-        Console.WriteLine($"Created app {appId}");
 
-        var tables = new List<TestTable>();
-        foreach (var (name, fields, rows) in new[] { ("Narrow", 10, narrowRows), ("Medium", 50, mediumRows), ("Wide", 200, wideRows) })
+        var table = await raw.PostAsync($"tables?appId={appId}", new JsonObject
         {
-            var table = await raw.PostAsync($"tables?appId={appId}", new JsonObject
-            {
-                ["name"] = name,
-                ["singleRecordName"] = "Row",
-                ["pluralRecordName"] = "Rows",
-            }, ct);
-            var tableId = table["id"]!.GetValue<string>();
+            ["name"] = tableName,
+            ["singleRecordName"] = "Row",
+            ["pluralRecordName"] = "Rows",
+        }, ct);
+        var tableId = table["id"]!.GetValue<string>();
 
-            var textFids = new List<int>();
-            for (var i = 1; i <= fields; i++)
-            {
-                var field = await raw.PostAsync($"fields?tableId={tableId}", new JsonObject { ["label"] = $"T{i:000}", ["fieldType"] = "text" }, ct);
-                textFids.Add(field["id"]!.GetValue<int>());
-            }
-
-            var numeric = await raw.PostAsync($"fields?tableId={tableId}", new JsonObject { ["label"] = "Amount", ["fieldType"] = "numeric" }, ct);
-            var numericFid = numeric["id"]!.GetValue<int>();
-            Console.WriteLine($"Created {name} ({tableId}) with {fields} text fields");
-
-            var info = new TestTable(name, tableId, fields, textFids, numericFid, rows);
-            await SeedAsync(qb, info, ct);
-            tables.Add(info);
+        var textFids = new List<int>();
+        for (var i = 1; i <= textFields; i++)
+        {
+            var field = await raw.PostAsync($"fields?tableId={tableId}", new JsonObject { ["label"] = $"T{i:00}", ["fieldType"] = "text" }, ct);
+            textFids.Add(field["id"]!.GetValue<int>());
         }
 
-        Env.Save("setup", new TestApp(appId, tables));
+        var numeric = await raw.PostAsync($"fields?tableId={tableId}", new JsonObject { ["label"] = "Amount", ["fieldType"] = "numeric" }, ct);
+        Console.WriteLine($"Created app {appId} with table {tableName} ({tableId}) and {textFields} text fields");
+        return new TestTable(tableName, appId, tableId, textFids, numeric["id"]!.GetValue<int>(), 0, textLength);
     }
 
-    private static async Task SeedAsync(QuickbaseClient qb, TestTable table, CancellationToken ct)
+    private static async Task SeedAsync(QuickbaseClient qb, TestTable table, int batch, CancellationToken ct)
     {
-        // Same seed every time, so anyone rerunning setup gets byte-identical data.
-        var random = new Random(table.FieldCount);
-        var batch = table.FieldCount >= 200 ? 200 : 1000;
-        var written = 0;
-
-        while (written < table.Records)
+        // Same seed every time, so anyone rerunning setup gets identical data.
+        var random = new Random(table.TextFids.Count);
+        var rows = new List<RecordData>(table.Records);
+        for (var r = 0; r < table.Records; r++)
         {
-            var count = Math.Min(batch * 5, table.Records - written);
-            var rows = new List<RecordData>(count);
-            for (var r = 0; r < count; r++)
+            var data = new RecordData { [table.NumericFid] = random.Next(1, 100_000) };
+            foreach (var fid in table.TextFids)
             {
-                var data = new RecordData { [table.NumericFid] = random.Next(1, 100_000) };
-                foreach (var fid in table.TextFids)
-                {
-                    data[fid] = Text(random, 40);
-                }
-
-                rows.Add(data);
+                data[fid] = Text(random, table.TextLength);
             }
 
-            var result = await qb.Records.UpsertAsync(table.TableId, rows, new UpsertOptions { BatchSize = batch }, ct);
-            if (result.HasErrors)
-            {
-                throw new InvalidOperationException($"Seeding {table.Name} hit {result.LineErrors.Count} line errors.");
-            }
-
-            written += count;
-            Console.WriteLine($"  {table.Name}: {written:N0} of {table.Records:N0}");
+            rows.Add(data);
         }
+
+        var result = await qb.Records.UpsertAsync(table.TableId, rows, new UpsertOptions { BatchSize = batch }, ct);
+        if (result.HasErrors)
+        {
+            throw new InvalidOperationException($"Seeding {table.Name} hit {result.LineErrors.Count} line errors.");
+        }
+
+        Console.WriteLine($"  {table.Name}: {table.Records:N0} rows");
     }
 
     internal static string Text(Random random, int length)

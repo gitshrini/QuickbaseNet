@@ -15,7 +15,7 @@ internal sealed class RawApi : IDisposable
 
     public RawApi(HttpMessageHandler? handler = null)
     {
-        _http = new HttpClient(handler ?? new RetryHandler { InnerHandler = new SocketsHttpHandler() })
+        _http = new HttpClient(handler ?? Clients.Pipeline())
         {
             BaseAddress = new Uri("https://api.quickbase.com/v1/"),
             Timeout = TimeSpan.FromMinutes(5),

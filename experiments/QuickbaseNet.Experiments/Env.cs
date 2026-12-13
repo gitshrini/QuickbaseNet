@@ -7,7 +7,8 @@ internal static class Env
 {
     // The realm and token come from the environment so nothing secret is ever committed.
     // When the token is injected by an outbound proxy, any placeholder will do here.
-    public static string Realm => Environment.GetEnvironmentVariable("QB_REALM") ?? "gitshrini-labs.quickbase.com";
+    // Simulated runs never reach Quickbase, so a missing realm only fails once a real request is made.
+    public static string Realm => Environment.GetEnvironmentVariable("QB_REALM") ?? "realm-not-set.quickbase.com";
 
     public static string Token => Environment.GetEnvironmentVariable("QB_USER_TOKEN") is { Length: > 0 } t ? t : "injected-by-proxy";
 
@@ -53,8 +54,8 @@ internal static class Env
     }
 }
 
-/// <summary>What setup created in the test realm.</summary>
-internal sealed record TestApp(string AppId, List<TestTable> Tables);
+/// <summary>What setup created in the test realm. Each table lives in its own app because the free plan caps data per app.</summary>
+internal sealed record TestSetup(TestTable Sync, TestTable Wide);
 
-/// <summary>A synthetic table: its id, field count, the fids of its text fields and record count.</summary>
-internal sealed record TestTable(string Name, string TableId, int FieldCount, List<int> TextFids, int NumericFid, int Records);
+/// <summary>A synthetic table: its app and table ids, the fids of its text fields, its numeric fid and record count.</summary>
+internal sealed record TestTable(string Name, string AppId, string TableId, List<int> TextFids, int NumericFid, int Records, int TextLength);

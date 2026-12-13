@@ -3,7 +3,7 @@ using System.Diagnostics;
 namespace QuickbaseNet.Experiments;
 
 /// <summary>
-/// Lesson 4. Syncs the Narrow table from scratch while a second task edits random records,
+/// Lesson 4. Syncs the Sync table from scratch while a second task edits random records,
 /// once with offset paging sorted by Date Modified (the original sample) and once with keyset
 /// paging (the fixed sample). Afterwards a quiet full read shows which records each sync missed
 /// and which of those the next run would never ask for again.
@@ -19,8 +19,7 @@ internal static class KeysetExperiment
 
     public static async Task RunAsync(int trials, int pageSize, double editsPerSecond, CancellationToken ct)
     {
-        var app = Env.Load<TestApp>("setup");
-        var table = app.Tables.First(t => t.Name == "Narrow");
+        var table = Env.Load<TestSetup>("setup").Sync;
         var qb = Clients.Library();
 
         // The keyset filter relies on OAF and AF comparing Date Modified to the millisecond.
@@ -70,6 +69,7 @@ internal static class KeysetExperiment
         }
 
         Env.Save("keyset", new { Probe = probe, PageSize = pageSize, EditsPerSecond = editsPerSecond, Runs = runs });
+        Console.WriteLine($"Used {CallCounter.Calls} Quickbase API calls.");
     }
 
     // The original sample: offset paging over Date Modified, via QueryAllAsync.

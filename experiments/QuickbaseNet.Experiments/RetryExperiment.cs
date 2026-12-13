@@ -5,8 +5,10 @@ using System.Text.Json.Nodes;
 namespace QuickbaseNet.Experiments;
 
 /// <summary>
-/// Lesson 2. Runs 1, 2, 4 and 8 parallel jobs against the same user token, first with a fixed
+/// Lesson 2. Runs 1, 2, 4 and 8 parallel jobs against one user token, first with a fixed
 /// one-second retry delay, then with QuickbaseNet's RetryHandler (Retry-After, else jittered backoff).
+/// The free plan allows 1,000 API calls a month, too few to reach the real limit of 100 requests
+/// per 10 seconds, so this runs against <see cref="SimulatedQuickbase"/> enforcing that limit.
 /// </summary>
 internal static class RetryExperiment
 {
@@ -14,18 +16,15 @@ internal static class RetryExperiment
 
     public static async Task RunAsync(int requestsPerJob, CancellationToken ct)
     {
-        var app = Env.Load<TestApp>("setup");
-        var tableId = app.Tables[0].TableId;
+        const string tableId = "bsimulated";
         var runs = new List<Run>();
 
         foreach (var jobs in new[] { 1, 2, 4, 8 })
         {
             foreach (var policy in new[] { "fixed-1s", "quickbasenet" })
             {
-                // Let the rate-limit window drain so runs do not bleed into each other.
-                await Task.Delay(TimeSpan.FromSeconds(15), ct);
-
-                var counter = new CountingHandler { InnerHandler = new SocketsHttpHandler() };
+                // A fresh simulated server per run, so runs do not share a rate-limit window.
+                var counter = new CountingHandler { InnerHandler = new SimulatedQuickbase(records: 100, fields: 1, textLength: 10, byteBudget: int.MaxValue, rateLimit: 100) };
                 HttpMessageHandler handler = policy == "fixed-1s"
                     ? new FixedDelayRetryHandler(TimeSpan.FromSeconds(1), 10) { InnerHandler = counter }
                     : new RetryHandler(new RetryOptions { MaxRetries = 10, MaxDelay = TimeSpan.FromSeconds(30) }) { InnerHandler = counter };

@@ -3,7 +3,7 @@ using System.Text.Json.Nodes;
 namespace QuickbaseNet.Experiments;
 
 /// <summary>
-/// Lesson 3. Writes 5,000 rows with known bad rows in batches of 1,000, once by hand and once
+/// Lesson 3. Writes 1,000 rows with known bad rows in batches of 200, once by hand and once
 /// with QuickbaseNet, and compares the row numbers each reports against the rows that were bad.
 /// </summary>
 internal static class UpsertExperiment
@@ -12,17 +12,16 @@ internal static class UpsertExperiment
 
     public static async Task RunAsync(CancellationToken ct)
     {
-        var app = Env.Load<TestApp>("setup");
-        var table = app.Tables.First(t => t.Name == "Narrow");
+        var table = Env.Load<TestSetup>("setup").Sync;
         using var raw = new RawApi();
         var qb = Clients.Library();
 
-        const int Rows = 5000;
-        const int Batch = 1000;
+        const int Rows = 1000;
+        const int Batch = 200;
         var random = new Random(3);
 
         // 1-based positions in the caller's list that carry text in a numeric field.
-        var bad = Enumerable.Range(0, 25).Select(_ => random.Next(1, Rows + 1)).Distinct().Order().ToList();
+        var bad = Enumerable.Range(0, 10).Select(_ => random.Next(1, Rows + 1)).Distinct().Order().ToList();
         var badSet = bad.ToHashSet();
 
         JsonObject Row(int position) => new()
@@ -67,5 +66,6 @@ internal static class UpsertExperiment
         // Leave the table as setup made it.
         await qb.Records.DeleteAsync(table.TableId, Filter.Fid(table.TextFids[0]).StartsWith("upsert-test "), ct);
         Env.Save("upsert", outcome);
+        Console.WriteLine($"Used {CallCounter.Calls} Quickbase API calls.");
     }
 }
