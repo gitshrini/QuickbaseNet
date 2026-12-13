@@ -22,50 +22,79 @@ public sealed partial class SyncProjects(QuickbaseClient qb, ProjectStore store,
         // the skipped record and no later run asks for it again. Asking for "after the last record
         // received" instead is immune to records moving behind the cursor.
         //
-        // The first page starts at the watermark itself (OnOrAfter, rid > 0): two edits in the same
-        // millisecond as the watermark would otherwise be lost. Re-reading the boundary record is
-        // harmless because the MERGE is idempotent.
-        var cursorModified = since;
+        // Quickbase stores Date Modified to the millisecond but returns it rounded down to the second,
+        // so a cursor taken from a returned row cannot tell apart the rows that share a second. The
+        // loop therefore reads one whole second at a time, keyed on Record ID# inside it, and then
+        // jumps to the next second that holds any change. Rows read twice are harmless because the
+        // MERGE is idempotent.
+        var second = TruncateToSecond(since);
         var cursorRid = 0L;
+        var inSecond = true;
         var total = 0;
 
         while (true)
         {
-            var query = new RecordQuery
-            {
-                From = tableId,
-                Where = After(cursorModified, cursorRid),
-                SortBy = [Sort.Asc(2), Sort.Asc(3)],
-                Options = new QueryOptions { Top = BatchSize },
-            };
+            var query = inSecond
+                ? new RecordQuery
+                {
+                    From = tableId,
+                    Where = InSecond(second, cursorRid),
+                    SortBy = [Sort.Asc(3)],
+                    Options = new QueryOptions { Top = BatchSize },
+                }
+                : new RecordQuery
+                {
+                    From = tableId,
+                    Where = Filter.Fid(2).OnOrAfter(second.AddSeconds(1)),
+                    SortBy = [Sort.Asc(2), Sort.Asc(3)],
+                    Options = new QueryOptions { Top = BatchSize },
+                };
 
             // Quickbase can return fewer than Top records when it caps the response size, so a short
             // page does not mean the end. Only an empty page does.
             var page = await qb.Records.QueryAsync<Project>(query, cancellationToken);
             if (page.Records.Count == 0)
             {
-                break;
+                if (!inSecond)
+                {
+                    break;
+                }
+
+                inSecond = false;
+                continue;
             }
 
             var last = page.Records[^1];
-            cursorModified = last.Modified;
-            cursorRid = last.Rid;
+            if (inSecond)
+            {
+                cursorRid = last.Rid;
+            }
+            else
+            {
+                // Every second before the last row's is complete in this page. The last row's second
+                // may be cut off, so read it again whole, by Record ID#.
+                second = TruncateToSecond(last.Modified);
+                cursorRid = 0;
+                inSecond = true;
+            }
 
             // Rows and watermark commit together, so a crash never skips records on the next run.
-            await store.SaveAsync(tableId, page.Records, cursorModified, cancellationToken);
+            await store.SaveAsync(tableId, page.Records, second, cancellationToken);
             total += page.Records.Count;
         }
 
-        LogSynced(total, since, cursorModified);
+        LogSynced(total, since, second);
     }
 
-    /// <summary>Records that sort after (modified, rid) in Date Modified, Record ID# order.</summary>
-    /// <remarks>
-    /// Written as "modified on or after the cursor, and either modified later or a higher rid" so the
-    /// query only compares timestamps with OAF and AF, never with an exact match.
-    /// </remarks>
-    internal static Filter After(DateTimeOffset modified, long rid) =>
-        Filter.Fid(2).OnOrAfter(modified).And(Filter.Any(Filter.Fid(2).After(modified), Filter.Fid(3).Over(rid)));
+    /// <summary>Records modified within the second that starts at <paramref name="second"/>, after Record ID# <paramref name="rid"/>.</summary>
+    internal static Filter InSecond(DateTimeOffset second, long rid) =>
+        Filter.All(
+            Filter.Fid(2).OnOrAfter(second),
+            Filter.Fid(2).Before(second.AddSeconds(1)),
+            Filter.Fid(3).Over(rid));
+
+    internal static DateTimeOffset TruncateToSecond(DateTimeOffset value) =>
+        new(value.UtcTicks - (value.UtcTicks % TimeSpan.TicksPerSecond), TimeSpan.Zero);
 
     [LoggerMessage(LogLevel.Information, "Synced {Count} projects changed since {Since:O}. Next run starts at {Watermark:O}")]
     private partial void LogSynced(int count, DateTimeOffset since, DateTimeOffset watermark);
