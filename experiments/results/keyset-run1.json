@@ -1,0 +1,24 @@
+{
+  "Probe": {
+    "Timestamp": "2026-12-13T02:44:25.0000000+00:00",
+    "OnOrAfter": 2000,
+    "After": 2000,
+    "Equal": 0
+  },
+  "PageSize": 100,
+  "EditsPerSecond": 1,
+  "Runs": [
+    {
+      "Paging": "offset",
+      "Trial": 1,
+      "TotalRecords": 2000,
+      "Read": 1997,
+      "Edits": 5,
+      "Missed": 3,
+      "LostForGood": 3,
+      "Requests": 20,
+      "Seconds": 6.2
+    }
+  ],
+  "Note": "Partial run. The keyset trial did not advance past its first page because OAF and AF on Date Modified matched all 2,000 records at the probe timestamp, and the run stopped at its 250-call budget. Recorded by hand from the console output."
+}

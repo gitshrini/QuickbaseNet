@@ -1,0 +1,15 @@
+[
+  {
+    "Source": "quickbase",
+    "Fields": 20,
+    "Top": 1000,
+    "TotalRecords": 220,
+    "NaiveRead": 220,
+    "NaiveLost": 0,
+    "LibraryRead": 220,
+    "LibraryLost": 0,
+    "PageSizes": [
+      220
+    ]
+  }
+]

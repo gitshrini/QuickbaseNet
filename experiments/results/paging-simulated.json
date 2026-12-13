@@ -1,0 +1,68 @@
+[
+  {
+    "Source": "simulated",
+    "Fields": 10,
+    "Top": 1000,
+    "TotalRecords": 10000,
+    "NaiveRead": 10000,
+    "NaiveLost": 0,
+    "LibraryRead": 10000,
+    "LibraryLost": 0,
+    "PageSizes": [
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000
+    ]
+  },
+  {
+    "Source": "simulated",
+    "Fields": 50,
+    "Top": 1000,
+    "TotalRecords": 10000,
+    "NaiveRead": 3420,
+    "NaiveLost": 6580,
+    "LibraryRead": 10000,
+    "LibraryLost": 0,
+    "PageSizes": [
+      342,
+      342,
+      342,
+      342,
+      342,
+      342,
+      342,
+      342,
+      342,
+      342
+    ]
+  },
+  {
+    "Source": "simulated",
+    "Fields": 200,
+    "Top": 1000,
+    "TotalRecords": 10000,
+    "NaiveRead": 850,
+    "NaiveLost": 9150,
+    "LibraryRead": 10000,
+    "LibraryLost": 0,
+    "PageSizes": [
+      85,
+      85,
+      85,
+      85,
+      85,
+      85,
+      85,
+      85,
+      85,
+      85
+    ]
+  }
+]

@@ -1,0 +1,50 @@
+{
+  "PageSize": 100,
+  "EditsPerSecond": 1,
+  "Runs": [
+    {
+      "Paging": "offset",
+      "Trial": 1,
+      "TotalRecords": 2000,
+      "Read": 2000,
+      "Edits": 5,
+      "Missed": 0,
+      "LostForGood": 0,
+      "Requests": 20,
+      "Seconds": 6.6
+    },
+    {
+      "Paging": "keyset",
+      "Trial": 1,
+      "TotalRecords": 2000,
+      "Read": 2000,
+      "Edits": 6,
+      "Missed": 0,
+      "LostForGood": 0,
+      "Requests": 27,
+      "Seconds": 7.7
+    },
+    {
+      "Paging": "offset",
+      "Trial": 2,
+      "TotalRecords": 2000,
+      "Read": 1998,
+      "Edits": 5,
+      "Missed": 2,
+      "LostForGood": 2,
+      "Requests": 20,
+      "Seconds": 5.5
+    },
+    {
+      "Paging": "keyset",
+      "Trial": 2,
+      "TotalRecords": 2000,
+      "Read": 2000,
+      "Edits": 6,
+      "Missed": 0,
+      "LostForGood": 0,
+      "Requests": 30,
+      "Seconds": 7.9
+    }
+  ]
+}

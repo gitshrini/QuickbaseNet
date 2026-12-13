@@ -1,0 +1,47 @@
+{
+  "Rows": 1000,
+  "BatchSize": 200,
+  "BadRows": [
+    181,
+    199,
+    251,
+    294,
+    349,
+    380,
+    561,
+    698,
+    865,
+    948
+  ],
+  "NaiveReported": [
+    51,
+    65,
+    94,
+    98,
+    148,
+    149,
+    161,
+    180,
+    181,
+    199
+  ],
+  "NaiveCorrect": 2,
+  "LibraryReported": [
+    181,
+    199,
+    251,
+    294,
+    349,
+    380,
+    561,
+    698,
+    865,
+    948
+  ],
+  "LibraryCorrect": 10,
+  "SampleMessages": [
+    "[\u0022Incompatible value for field with ID \\u00227\\u0022.\u0022]",
+    "[\u0022Incompatible value for field with ID \\u00227\\u0022.\u0022]",
+    "[\u0022Incompatible value for field with ID \\u00227\\u0022.\u0022]"
+  ]
+}
