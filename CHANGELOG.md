@@ -11,6 +11,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - An agent skill in `skills/quickbasenet` for Claude Code, GitHub Copilot and other coding agents, installable as a Claude Code plugin.
 - `llms.txt` at the repository root.
 
+### Fixed
+
+- The FunctionsSync sample and the sync guide in `skills/quickbasenet` could stop advancing on a real table. Quickbase returns Date Modified rounded down to the second but filters on the stored milliseconds, so a keyset cursor taken from a returned row matched its whole second again. The sync now reads one second at a time by Record ID# and then moves to the next second.
+
 ## [0.2.0] - 2026-12-10
 
 ### Added
