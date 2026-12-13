@@ -26,6 +26,12 @@ internal static class KeysetExperiment
         // Probe that first, so the result says whether the premise holds in this realm.
         var probe = await ProbeAsync(qb, table, ct);
         Console.WriteLine($"Filter probe at {probe.Timestamp}: OAF {probe.OnOrAfter}, AF {probe.After}, equal {probe.Equal}");
+        if (probe.Equal == 0 && probe.After == probe.OnOrAfter && probe.After == table.Records)
+        {
+            Env.Save("keyset", new { Probe = probe, PageSize = pageSize, EditsPerSecond = editsPerSecond, Runs = Array.Empty<Run>() });
+            Console.WriteLine("OAF and AF both match every record at the probe timestamp, so a keyset cursor on Date Modified cannot advance. Stopping before the trials.");
+            return;
+        }
 
         var runs = new List<Run>();
         for (var trial = 1; trial <= trials; trial++)
@@ -122,9 +128,18 @@ internal static class KeysetExperiment
                 break;
             }
 
+            var added = 0;
             foreach (var record in page.Records)
             {
-                seen.Add(record.Rid!.Value);
+                added += seen.Add(record.Rid!.Value) ? 1 : 0;
+            }
+
+            // If the realm ignores the time of day in the filter, the cursor never moves past the
+            // first page. Stop instead of spending the call budget on the same rows.
+            if (added == 0)
+            {
+                throw new InvalidOperationException(
+                    $"Keyset cursor did not advance at ({cursorModified:O}, {cursorRid}). Check the filter probe: OAF and AF must differ at the cursor.");
             }
 
             var last = page.Records[^1];
