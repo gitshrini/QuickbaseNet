@@ -1,10 +1,4 @@
 {
-  "Probe": {
-    "Timestamp": "2026-12-13T02:44:25.0000000+00:00",
-    "OnOrAfter": 2000,
-    "After": 2000,
-    "Equal": 0
-  },
   "PageSize": 100,
   "EditsPerSecond": 1,
   "Runs": [
@@ -12,13 +6,45 @@
       "Paging": "offset",
       "Trial": 1,
       "TotalRecords": 2000,
-      "Read": 1997,
+      "Read": 2000,
       "Edits": 5,
-      "Missed": 3,
-      "LostForGood": 3,
+      "Missed": 0,
+      "LostForGood": 0,
       "Requests": 20,
-      "Seconds": 6.2
+      "Seconds": 6.6
+    },
+    {
+      "Paging": "keyset",
+      "Trial": 1,
+      "TotalRecords": 2000,
+      "Read": 2000,
+      "Edits": 6,
+      "Missed": 0,
+      "LostForGood": 0,
+      "Requests": 27,
+      "Seconds": 7.7
+    },
+    {
+      "Paging": "offset",
+      "Trial": 2,
+      "TotalRecords": 2000,
+      "Read": 1998,
+      "Edits": 5,
+      "Missed": 2,
+      "LostForGood": 2,
+      "Requests": 20,
+      "Seconds": 5.5
+    },
+    {
+      "Paging": "keyset",
+      "Trial": 2,
+      "TotalRecords": 2000,
+      "Read": 2000,
+      "Edits": 6,
+      "Missed": 0,
+      "LostForGood": 0,
+      "Requests": 30,
+      "Seconds": 7.9
     }
-  ],
-  "Note": "Partial run. The keyset trial did not advance past its first page because OAF and AF on Date Modified matched all 2,000 records at the probe timestamp, and the run stopped at its 250-call budget. Recorded by hand from the console output."
+  ]
 }

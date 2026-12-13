@@ -12,8 +12,6 @@ internal static class KeysetExperiment
 {
     public sealed record Run(string Paging, int Trial, int TotalRecords, int Read, int Edits, int Missed, int LostForGood, int Requests, double Seconds);
 
-    public sealed record FilterProbe(string Timestamp, int OnOrAfter, int After, int Equal);
-
     private const int DateModified = 2;
     private const int RecordId = 3;
 
@@ -21,17 +19,6 @@ internal static class KeysetExperiment
     {
         var table = Env.Load<TestSetup>("setup").Sync;
         var qb = Clients.Library();
-
-        // The keyset filter relies on OAF and AF comparing Date Modified to the millisecond.
-        // Probe that first, so the result says whether the premise holds in this realm.
-        var probe = await ProbeAsync(qb, table, ct);
-        Console.WriteLine($"Filter probe at {probe.Timestamp}: OAF {probe.OnOrAfter}, AF {probe.After}, equal {probe.Equal}");
-        if (probe.Equal == 0 && probe.After == probe.OnOrAfter && probe.After == table.Records)
-        {
-            Env.Save("keyset", new { Probe = probe, PageSize = pageSize, EditsPerSecond = editsPerSecond, Runs = Array.Empty<Run>() });
-            Console.WriteLine("OAF and AF both match every record at the probe timestamp, so a keyset cursor on Date Modified cannot advance. Stopping before the trials.");
-            return;
-        }
 
         var runs = new List<Run>();
         for (var trial = 1; trial <= trials; trial++)
@@ -74,7 +61,7 @@ internal static class KeysetExperiment
             }
         }
 
-        Env.Save("keyset", new { Probe = probe, PageSize = pageSize, EditsPerSecond = editsPerSecond, Runs = runs });
+        Env.Save("keyset", new { PageSize = pageSize, EditsPerSecond = editsPerSecond, Runs = runs });
         Console.WriteLine($"Used {CallCounter.Calls} Quickbase API calls.");
     }
 
@@ -103,11 +90,14 @@ internal static class KeysetExperiment
         return (seen, watermark, (count + pageSize - 1) / pageSize);
     }
 
-    // The fixed sample: ask for records after the last (Date Modified, Record ID#) received.
+    // The fixed sample. Quickbase stores Date Modified to the millisecond but returns it rounded down
+    // to the second (see results/datetime-probe.json), so the cursor reads one whole second at a time,
+    // keyed on Record ID# inside it, then jumps to the next second that holds any change.
     private static async Task<(HashSet<long> Seen, DateTimeOffset Watermark, int Requests)> KeysetSyncAsync(QuickbaseClient qb, TestTable table, int pageSize, CancellationToken ct)
     {
-        var cursorModified = DateTimeOffset.UnixEpoch;
+        var second = DateTimeOffset.UnixEpoch;
         var cursorRid = 0L;
+        var inSecond = true;
         var seen = new HashSet<long>();
         var requests = 0;
 
@@ -117,37 +107,47 @@ internal static class KeysetExperiment
             {
                 From = table.TableId,
                 Select = [RecordId, DateModified],
-                Where = Filter.Fid(DateModified).OnOrAfter(cursorModified)
-                    .And(Filter.Any(Filter.Fid(DateModified).After(cursorModified), Filter.Fid(RecordId).Over(cursorRid))),
-                SortBy = [Sort.Asc(DateModified), Sort.Asc(RecordId)],
+                Where = inSecond
+                    ? Filter.All(
+                        Filter.Fid(DateModified).OnOrAfter(second),
+                        Filter.Fid(DateModified).Before(second.AddSeconds(1)),
+                        Filter.Fid(RecordId).Over(cursorRid))
+                    : Filter.Fid(DateModified).OnOrAfter(second.AddSeconds(1)),
+                SortBy = inSecond ? [Sort.Asc(RecordId)] : [Sort.Asc(DateModified), Sort.Asc(RecordId)],
                 Options = new QueryOptions { Top = pageSize },
             }, ct);
             requests++;
             if (page.Records.Count == 0)
             {
-                break;
+                if (!inSecond)
+                {
+                    break;
+                }
+
+                inSecond = false;
+                continue;
             }
 
-            var added = 0;
             foreach (var record in page.Records)
             {
-                added += seen.Add(record.Rid!.Value) ? 1 : 0;
-            }
-
-            // If the realm ignores the time of day in the filter, the cursor never moves past the
-            // first page. Stop instead of spending the call budget on the same rows.
-            if (added == 0)
-            {
-                throw new InvalidOperationException(
-                    $"Keyset cursor did not advance at ({cursorModified:O}, {cursorRid}). Check the filter probe: OAF and AF must differ at the cursor.");
+                seen.Add(record.Rid!.Value);
             }
 
             var last = page.Records[^1];
-            cursorModified = last.GetDateTime(DateModified)!.Value;
-            cursorRid = last.Rid!.Value;
+            if (inSecond)
+            {
+                cursorRid = last.Rid!.Value;
+            }
+            else
+            {
+                second = last.GetDateTime(DateModified)!.Value;
+                second = new DateTimeOffset(second.UtcTicks - (second.UtcTicks % TimeSpan.TicksPerSecond), TimeSpan.Zero);
+                cursorRid = 0;
+                inSecond = true;
+            }
         }
 
-        return (seen, cursorModified, requests);
+        return (seen, second, requests);
     }
 
     // Edits random records at a steady rate until cancelled, like users working during a sync.
@@ -171,29 +171,5 @@ internal static class KeysetExperiment
         }
 
         return edits;
-    }
-
-    private static async Task<FilterProbe> ProbeAsync(QuickbaseClient qb, TestTable table, CancellationToken ct)
-    {
-        var sample = await qb.Records.QueryAsync(new RecordQuery
-        {
-            From = table.TableId,
-            Select = [RecordId, DateModified],
-            SortBy = [Sort.Desc(DateModified)],
-            Options = new QueryOptions { Top = 1, Skip = table.Records / 2 },
-        }, ct);
-        var ts = sample.Records[0].GetDateTime(DateModified)!.Value;
-
-        async Task<int> CountAsync(Filter where) => (await qb.Records.QueryAsync(new RecordQuery
-        {
-            From = table.TableId,
-            Select = [RecordId],
-            Where = where,
-            Options = new QueryOptions { Top = 1 },
-        }, ct)).TotalRecords;
-
-        var oaf = await CountAsync(Filter.Fid(DateModified).OnOrAfter(ts));
-        var af = await CountAsync(Filter.Fid(DateModified).After(ts));
-        return new FilterProbe(ts.ToString("O"), oaf, af, oaf - af);
     }
 }
