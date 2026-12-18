@@ -403,3 +403,21 @@ QuickbaseNet.QuickbaseOptions.MaxRequestsPerTenSeconds.get -> int
 QuickbaseNet.QuickbaseOptions.MaxRequestsPerTenSeconds.set -> void
 QuickbaseNet.UpsertOptions.MaxRequestBytes.get -> int
 QuickbaseNet.UpsertOptions.MaxRequestBytes.init -> void
+QuickbaseNet.RecordsClient.UpsertAsync(string! tableId, System.Collections.Generic.IAsyncEnumerable<QuickbaseNet.RecordData!>! records, QuickbaseNet.UpsertOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<QuickbaseNet.UpsertResult!>!
+QuickbaseNet.RecordsClient.UpsertAsync<T>(string! tableId, System.Collections.Generic.IAsyncEnumerable<T>! records, QuickbaseNet.UpsertOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<QuickbaseNet.UpsertResult!>!
+QuickbaseNet.UpsertCheckpoint
+QuickbaseNet.UpsertCheckpoint.Batch.get -> QuickbaseNet.UpsertResult!
+QuickbaseNet.UpsertCheckpoint.Batch.init -> void
+QuickbaseNet.UpsertCheckpoint.BatchRowCount.get -> int
+QuickbaseNet.UpsertCheckpoint.BatchRowCount.init -> void
+QuickbaseNet.UpsertCheckpoint.BatchStartRow.get -> int
+QuickbaseNet.UpsertCheckpoint.BatchStartRow.init -> void
+QuickbaseNet.UpsertCheckpoint.NextRow.get -> int
+QuickbaseNet.UpsertCheckpoint.NextRow.init -> void
+QuickbaseNet.UpsertCheckpoint.UpsertCheckpoint(int NextRow, int BatchStartRow, int BatchRowCount, QuickbaseNet.UpsertResult! Batch) -> void
+QuickbaseNet.UpsertOptions.MaxParallelBatches.get -> int
+QuickbaseNet.UpsertOptions.MaxParallelBatches.init -> void
+QuickbaseNet.UpsertOptions.OnBatchSaved.get -> System.Func<QuickbaseNet.UpsertCheckpoint!, System.Threading.CancellationToken, System.Threading.Tasks.Task!>?
+QuickbaseNet.UpsertOptions.OnBatchSaved.init -> void
+QuickbaseNet.UpsertOptions.StartAtRow.get -> int
+QuickbaseNet.UpsertOptions.StartAtRow.init -> void

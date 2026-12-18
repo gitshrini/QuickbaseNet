@@ -74,47 +74,44 @@ public sealed class RecordsClient
     /// Nulls are skipped unless <see cref="UpsertOptions.WriteNulls"/> is set. Built-in read-only fields
     /// (1, 2, 4 and 5) are never sent. Record ID# (fid 3) is sent only when it is the merge field.
     /// </remarks>
-    public async Task<UpsertResult> UpsertAsync(string tableId, IEnumerable<RecordData> records, UpsertOptions? options = null, CancellationToken cancellationToken = default)
+    public Task<UpsertResult> UpsertAsync(string tableId, IEnumerable<RecordData> records, UpsertOptions? options = null, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(records);
+        return UpsertAsync(tableId, new SyncAsyncEnumerable<RecordData>(records), options, cancellationToken);
+    }
+
+    /// <summary>Creates or updates records read from a stream, in batches, without holding the whole input in memory.</summary>
+    /// <remarks>
+    /// Use it for large imports read from a file, a database or another API. The write rules match the
+    /// <see cref="IEnumerable{T}"/> overload. With <see cref="UpsertOptions.StartAtRow"/> the source is read from the
+    /// beginning and the rows before that index are skipped, so row numbers in results and errors always refer to the full input.
+    /// </remarks>
+    public Task<UpsertResult> UpsertAsync(string tableId, IAsyncEnumerable<RecordData> records, UpsertOptions? options = null, CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(tableId);
         ArgumentNullException.ThrowIfNull(records);
         options ??= UpsertOptions.Default;
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(options.BatchSize, nameof(options));
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(options.MaxRequestBytes, nameof(options));
-
-        var result = new UpsertAccumulator();
-        var batch = new UpsertBatch(tableId, options);
-        using var serializer = new RowSerializer();
-        foreach (var record in records)
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(options.MaxParallelBatches, nameof(options));
+        ArgumentOutOfRangeException.ThrowIfNegative(options.StartAtRow, nameof(options));
+        if (options.MaxParallelBatches > 1 && options.MergeFieldId is null)
         {
-            var row = PrepareRow(record, options);
-            var json = serializer.Serialize(row);
-
-            if (batch.Count > 0 && !batch.Fits(json))
-            {
-                await SendBatchAsync(batch, result, cancellationToken).ConfigureAwait(false);
-                batch = new UpsertBatch(tableId, options);
-            }
-
-            if (!batch.Fits(json))
-            {
-                throw RowTooLarge(result, json.Length, options);
-            }
-
-            batch.Add(row, json);
-            if (batch.Count == options.BatchSize)
-            {
-                await SendBatchAsync(batch, result, cancellationToken).ConfigureAwait(false);
-                batch = new UpsertBatch(tableId, options);
-            }
+            // Batches finish out of order, so a failure can leave saved rows after the resume point. Only a merge
+            // field makes resending those rows harmless.
+            throw new ArgumentException("UpsertOptions.MaxParallelBatches above 1 requires MergeFieldId, so that a resumed run cannot create records twice.", nameof(options));
         }
 
-        if (batch.Count > 0)
-        {
-            await SendBatchAsync(batch, result, cancellationToken).ConfigureAwait(false);
-        }
+        var runner = new UpsertRunner(_api, tableId, options, row => PrepareRow(row, options), cancellationToken);
+        return runner.RunAsync(records);
+    }
 
-        return result.ToResult();
+    /// <summary>Creates or updates mapped objects read from a stream, in batches.</summary>
+    public Task<UpsertResult> UpsertAsync<T>(string tableId, IAsyncEnumerable<T> records, UpsertOptions? options = null, CancellationToken cancellationToken = default)
+        where T : IRecordMapped<T>, new()
+    {
+        ArgumentNullException.ThrowIfNull(records);
+        return UpsertAsync(tableId, MapAsync(records, RecordMapper.For<T>(), cancellationToken), options, cancellationToken);
     }
 
     /// <summary>Creates or updates mapped objects in batches.</summary>
@@ -166,51 +163,18 @@ public sealed class RecordsClient
         return data;
     }
 
-    private static UpsertException RowTooLarge(UpsertAccumulator result, int bytes, UpsertOptions options)
+    private static async IAsyncEnumerable<RecordData> MapAsync<T>(IAsyncEnumerable<T> items, RecordMapper<T> mapper, [EnumeratorCancellation] CancellationToken cancellationToken)
     {
-        var error = new QuickbaseException(string.Format(
-            System.Globalization.CultureInfo.InvariantCulture,
-            "Row {0} is {1:N0} bytes as JSON, which does not fit in a request of at most {2:N0} bytes. Quickbase rejects requests over 25 MB; a file attachment over {3:N0} bytes cannot be uploaded through the REST API.",
-            result.RowsSent + 1,
-            bytes,
-            options.MaxRequestBytes,
-            FilesClient.MaxFileSize));
-
-        // Nothing of this row was sent, so resending from it is safe once the row is fixed.
-        return new UpsertException(error, result.ToResult(), result.RowsSent, 1, outcomeUnknown: false);
-    }
-
-    private async Task SendBatchAsync(UpsertBatch batch, UpsertAccumulator result, CancellationToken cancellationToken)
-    {
-        UpsertResponse response;
-        try
+        await foreach (var item in items.WithCancellation(cancellationToken).ConfigureAwait(false))
         {
-            response = await _api.SendAsync(
-                "records.upsert",
-                batch.TableId,
-                HttpMethod.Post,
-                "records",
-                batch.ToContent(),
-                QuickbaseJsonContext.Default.UpsertResponse,
-                cancellationToken,
-                IsReplaySafe(batch.Rows, batch.Options)).ConfigureAwait(false);
+            yield return ToData(item, mapper);
         }
-        catch (Exception ex) when (ex is QuickbaseException or HttpRequestException || (ex is TaskCanceledException && !cancellationToken.IsCancellationRequested))
-        {
-            // Without this the caller would lose which records the earlier batches created, and a blind
-            // retry of the whole input would create them again.
-            throw new UpsertException(ex, result.ToResult(), result.RowsSent, batch.Count);
-        }
-
-        var metadata = response.Metadata;
-        Log.BatchUpserted(_api.Logger, result.RowsSent, metadata.CreatedRecordIds.Count, metadata.UpdatedRecordIds.Count, metadata.UnchangedRecordIds.Count, metadata.LineErrors?.Count ?? 0);
-        result.Add(response, batch.Count);
     }
 
     // A repeat of the batch is harmless when every row is matched to an existing or merge-keyed record.
     // Rows that create records with no merge field, and file values, which add a version on every write,
     // would be saved twice if a request that Quickbase did process were sent again.
-    private static bool IsReplaySafe(List<RecordData> batch, UpsertOptions options)
+    internal static bool IsReplaySafe(List<RecordData> batch, UpsertOptions options)
     {
         var mergesOnOtherField = options.MergeFieldId is { } merge && merge != 3;
         foreach (var row in batch)
@@ -255,38 +219,5 @@ public sealed class RecordsClient
         }
 
         return row;
-    }
-
-    private sealed class UpsertAccumulator
-    {
-        private readonly List<long> _created = [];
-        private readonly List<long> _updated = [];
-        private readonly List<long> _unchanged = [];
-        private readonly List<Record> _records = [];
-        private readonly Dictionary<int, IReadOnlyList<string>> _lineErrors = [];
-        private int _processed;
-
-        public int RowsSent { get; private set; }
-
-        public void Add(UpsertResponse response, int rows)
-        {
-            var metadata = response.Metadata;
-            _created.AddRange(metadata.CreatedRecordIds);
-            _updated.AddRange(metadata.UpdatedRecordIds);
-            _unchanged.AddRange(metadata.UnchangedRecordIds);
-            _records.AddRange(response.Data);
-            _processed += metadata.TotalNumberOfRecordsProcessed;
-
-            // Quickbase numbers lineErrors from 1 within each request. Shift them so row numbers
-            // point into the caller's full input rather than into whichever batch failed.
-            foreach (var error in metadata.LineErrors ?? [])
-            {
-                _lineErrors[error.Key + RowsSent] = error.Value;
-            }
-
-            RowsSent += rows;
-        }
-
-        public UpsertResult ToResult() => new(_created, _updated, _unchanged, _processed, _lineErrors, _records);
     }
 }
