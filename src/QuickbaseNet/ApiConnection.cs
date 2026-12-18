@@ -81,8 +81,7 @@ internal sealed class ApiConnection
             cancellationToken,
             replaySafe);
 
-    // Sends a request with auth, telemetry and error mapping, then hands a successful response to readBody.
-    // The response stays open until readBody completes, so it can stream the body.
+    // readBody runs before the response is disposed, so it can stream.
     public async Task<T> SendAsync<T>(
         string operation,
         string? tableId,

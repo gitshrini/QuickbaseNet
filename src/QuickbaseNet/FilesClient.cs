@@ -3,11 +3,8 @@ using QuickbaseNet.Json;
 
 namespace QuickbaseNet;
 
-/// <summary>Upload, download and delete file attachments.</summary>
-/// <remarks>
-/// Quickbase sends and receives file contents as base64 text. This client encodes on upload and decodes on download,
-/// so callers only ever see bytes. Version numbers come from <see cref="Record.GetFile(int)"/> on a queried record.
-/// </remarks>
+/// <summary>File attachment operations.</summary>
+/// <remarks>Quickbase moves file contents as base64; this client encodes and decodes it.</remarks>
 public sealed class FilesClient
 {
     private const int DecodeChunkChars = 64 * 1024;
@@ -21,8 +18,8 @@ public sealed class FilesClient
         _records = records;
     }
 
-    /// <summary>Downloads one version of a file attachment into memory.</summary>
-    /// <remarks>Use <see cref="DownloadToAsync"/> for large files to avoid holding the whole file in memory.</remarks>
+    /// <summary>Downloads one version of a file attachment.</summary>
+    /// <remarks>Buffers the whole file. Use <see cref="DownloadToAsync"/> for large files.</remarks>
     public async Task<FileDownload> DownloadAsync(string tableId, long recordId, int fieldId, int versionNumber, CancellationToken cancellationToken = default)
     {
         using var buffer = new MemoryStream();
@@ -30,9 +27,8 @@ public sealed class FilesClient
         return new FileDownload(fileName, buffer.ToArray());
     }
 
-    /// <summary>Downloads one version of a file attachment and writes the decoded bytes to <paramref name="destination"/>.</summary>
-    /// <returns>The file name from the response, or null when Quickbase sent none.</returns>
-    /// <remarks>The body is decoded as it arrives, so memory use stays flat regardless of file size.</remarks>
+    /// <summary>Downloads one version of a file attachment into <paramref name="destination"/>, decoding as it streams.</summary>
+    /// <returns>The file name from <c>Content-Disposition</c>, if any.</returns>
     public Task<string?> DownloadToAsync(string tableId, long recordId, int fieldId, int versionNumber, Stream destination, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(destination);
@@ -61,17 +57,16 @@ public sealed class FilesClient
             cancellationToken);
     }
 
-    /// <summary>Uploads a file to a file attachment field on an existing record, adding a new version.</summary>
-    /// <returns>The field's attachment after the upload, or null if Quickbase did not return it.</returns>
-    /// <exception cref="QuickbaseException">Quickbase rejected the row, for example because the record does not exist.</exception>
+    /// <summary>Uploads a file to an existing record as a new version.</summary>
+    /// <returns>The attachment after the upload, or null if Quickbase did not return it.</returns>
+    /// <exception cref="QuickbaseException">The record does not exist or Quickbase rejected the file.</exception>
     public async Task<FileAttachment?> UploadAsync(string tableId, long recordId, int fieldId, string fileName, byte[] content, CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(tableId);
         ArgumentNullException.ThrowIfNull(content);
         var value = FieldValue.File(fileName, content);
 
-        // Merging on Record ID# updates the existing record. A missing record comes back as a line error
-        // rather than a new record, so an upload never creates a stray row.
+        // Merge on Record ID# so a missing record is a line error, not a new row.
         var result = await _records.UpsertAsync(
             tableId,
             [new RecordData { [3] = recordId, [fieldId] = value }],
@@ -81,14 +76,14 @@ public sealed class FilesClient
         if (result.LineErrors.Count > 0)
         {
             var errors = string.Join("; ", result.LineErrors.SelectMany(static error => error.Value));
-            throw new QuickbaseException($"Quickbase rejected the upload of {fileName} to record {recordId.ToString(CultureInfo.InvariantCulture)}: {errors}");
+            throw new QuickbaseException($"Upload of {fileName} to record {recordId.ToString(CultureInfo.InvariantCulture)} failed: {errors}");
         }
 
         return result.Records.Count == 0 ? null : result.Records[0].GetFile(fieldId);
     }
 
-    /// <summary>Uploads a file read from <paramref name="content"/>, adding a new version.</summary>
-    /// <remarks>Quickbase takes the file inside a JSON body, so the stream is read to the end before sending.</remarks>
+    /// <summary>Uploads a file to an existing record as a new version.</summary>
+    /// <remarks>The stream is read into memory first; Quickbase takes files only inside a JSON body.</remarks>
     public async Task<FileAttachment?> UploadAsync(string tableId, long recordId, int fieldId, string fileName, Stream content, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(content);
@@ -101,7 +96,7 @@ public sealed class FilesClient
         return await UploadAsync(tableId, recordId, fieldId, fileName, buffer.ToArray(), cancellationToken).ConfigureAwait(false);
     }
 
-    /// <summary>Deletes one version of a file attachment and returns what was deleted.</summary>
+    /// <summary>Deletes one version of a file attachment.</summary>
     public async Task<FileVersion> DeleteVersionAsync(string tableId, long recordId, int fieldId, int versionNumber, CancellationToken cancellationToken = default)
     {
         var path = FilePath(tableId, recordId, fieldId, versionNumber);
@@ -126,9 +121,8 @@ public sealed class FilesClient
         return name?.Trim('"');
     }
 
-    // The body is the file as base64 text. Characters outside the base64 alphabet are skipped, which
-    // covers line breaks, a JSON string's quotes and the backslash in an escaped "\/". Decoding works in
-    // whole four-character groups so a chunk boundary never splits one.
+    // Skips anything outside the base64 alphabet (line breaks, JSON quotes, the backslash in "\/")
+    // and decodes in whole four-character groups so chunk boundaries don't matter.
     internal static async Task DecodeBase64Async(Stream source, Stream destination, CancellationToken cancellationToken)
     {
         var raw = new byte[DecodeChunkChars];
@@ -162,7 +156,7 @@ public sealed class FilesClient
 
         if (pending > 0)
         {
-            throw new FormatException("The file body is not valid base64: its length is not a multiple of four.");
+            throw new FormatException("File body is not valid base64.");
         }
     }
 
