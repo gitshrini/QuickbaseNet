@@ -149,7 +149,7 @@ What the client does for you:
 
 ### When a batch fails
 
-If a batch fails part way through a large write, `UpsertAsync` throws `UpsertException`, a `QuickbaseException` that also says what was already saved and where to pick up:
+A failed batch throws `UpsertException`, a `QuickbaseException` that also says what was saved and where to resume:
 
 ```csharp
 var rows = projects.Select(p => new RecordData { [6] = p.Name, [7] = p.Status }).ToList();
@@ -162,13 +162,12 @@ catch (UpsertException ex)
     Console.WriteLine($"{ex.Completed.CreatedRecordIds.Count} records saved before rows {ex.FailedRowIndex + 1}-{ex.FailedRowIndex + ex.FailedRowCount} failed");
     if (!ex.OutcomeUnknown)
     {
-        // Quickbase rejected the batch and saved none of it, so this is safe even without a merge field.
         await qb.Records.UpsertAsync(tableId, rows.Skip(ex.FailedRowIndex), new UpsertOptions { MergeFieldId = 6 });
     }
 }
 ```
 
-Rows before `FailedRowIndex` were saved and rows after the failed batch were never sent. `OutcomeUnknown` is true when the connection dropped or a gateway answered 502, 503 or 504, in which case the failed batch may or may not have been saved. Resending it is safe with a merge field. Without one, look the batch's records up first or they may be created twice. Connection failures and timeouts are wrapped the same way; your own cancellation is not.
+`OutcomeUnknown` is true after a dropped connection or a 502, 503 or 504, when the failed batch may have been saved. Resending it then is safe only with a merge field. Connection failures and timeouts are wrapped too; cancellation is not.
 
 ## Deletes
 

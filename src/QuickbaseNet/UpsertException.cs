@@ -2,20 +2,10 @@ using System.Globalization;
 
 namespace QuickbaseNet;
 
-/// <summary>Thrown when an upsert batch fails after zero or more earlier batches were saved.</summary>
+/// <summary>Thrown when an upsert batch fails. Carries what the earlier batches saved and where to resume.</summary>
 /// <remarks>
-/// <para>
-/// <see cref="Completed"/> holds what the earlier batches created and updated, so a failure part way through a large
-/// write does not lose track of records that were saved. Rows before <see cref="FailedRowIndex"/> are saved; rows from
-/// <see cref="FailedRowIndex"/> + <see cref="FailedRowCount"/> on were never sent.
-/// </para>
-/// <para>
-/// When <see cref="OutcomeUnknown"/> is false, Quickbase rejected the failed batch and saved none of it, so sending the
-/// input again from <see cref="FailedRowIndex"/> is safe. When it is true the batch may have been saved before the
-/// connection or gateway failed. Resending it is safe only with a merge field; without one, check for the batch's
-/// records first or they may be created twice.
-/// </para>
-/// <para>The response details (<see cref="QuickbaseException.StatusCode"/> and the rest) come from the failed request and are null when no response arrived.</para>
+/// Rows before <see cref="FailedRowIndex"/> were saved. If <see cref="OutcomeUnknown"/> is false, nothing from the failed
+/// batch was saved and resending from <see cref="FailedRowIndex"/> is safe. If it is true, resend only with a merge field.
 /// </remarks>
 public sealed class UpsertException : QuickbaseException
 {
@@ -28,18 +18,16 @@ public sealed class UpsertException : QuickbaseException
         OutcomeUnknown = IsOutcomeUnknown(innerException);
     }
 
-    /// <summary>Results of the batches that were saved before the failure.</summary>
-    /// <remarks>Line error row numbers point into the full input, as they do in a successful result.</remarks>
+    /// <summary>Results of the batches saved before the failure.</summary>
     public UpsertResult Completed { get; }
 
-    /// <summary>Zero-based index in the input of the first row of the batch that failed.</summary>
+    /// <summary>Zero-based input index of the failed batch's first row.</summary>
     public int FailedRowIndex { get; }
 
-    /// <summary>Rows in the batch that failed.</summary>
+    /// <summary>Rows in the failed batch.</summary>
     public int FailedRowCount { get; }
 
-    /// <summary>Whether the failed batch may have been saved anyway.</summary>
-    /// <remarks>True when no response arrived or a gateway answered 502, 503 or 504. False when Quickbase rejected the request.</remarks>
+    /// <summary>True when the failed batch may have been saved anyway (no response, or a 502, 503 or 504).</summary>
     public bool OutcomeUnknown { get; }
 
     private static bool IsOutcomeUnknown(Exception error) =>
@@ -48,7 +36,7 @@ public sealed class UpsertException : QuickbaseException
     private static string FormatMessage(Exception error, int index, int count) =>
         string.Format(
             CultureInfo.InvariantCulture,
-            "Upsert failed at rows {0} to {1} of the input; earlier batches were saved. {2}",
+            "Upsert failed at rows {0}-{1}. {2}",
             index + 1,
             index + count,
             error.Message);

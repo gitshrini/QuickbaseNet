@@ -30,7 +30,7 @@ public sealed class UpsertFailureTests
         Assert.Equal("Field 6 is required.", ex.Description);
         Assert.Equal("ray-2", ex.RequestId);
         Assert.IsType<QuickbaseException>(ex.InnerException);
-        Assert.Contains("rows 3 to 4", ex.Message, StringComparison.Ordinal);
+        Assert.Contains("rows 3-4", ex.Message, StringComparison.Ordinal);
         Assert.Equal(2, handler.Requests.Count);
     }
 

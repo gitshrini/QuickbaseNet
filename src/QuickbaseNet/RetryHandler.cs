@@ -7,9 +7,8 @@ namespace QuickbaseNet;
 
 /// <summary>Retries throttled and gateway failures, honoring Retry-After and falling back to exponential backoff with jitter.</summary>
 /// <remarks>
-/// Retries 429, 502, 503 and 504. Requests the client marks as unsafe to repeat, such as upserts that create records
-/// without a merge field, are retried on 429 only, because a gateway error does not prove Quickbase did not save them.
-/// Add it to any <see cref="HttpClient"/> pipeline that talks to Quickbase.
+/// Retries 429, 502, 503 and 504. Writes that could be saved twice, such as creates without a merge field, are
+/// retried on 429 only. Add it to any <see cref="HttpClient"/> pipeline that talks to Quickbase.
 /// </remarks>
 public sealed class RetryHandler : DelegatingHandler
 {
@@ -99,7 +98,7 @@ public sealed class RetryHandler : DelegatingHandler
 
     internal const string ReplaySafeKey = "QuickbaseNet.ReplaySafe";
 
-    // Marks a request whose repeat could save data twice. Only 429 proves Quickbase turned it away unprocessed.
+    // A gateway error doesn't prove the request wasn't processed; a 429 does.
     internal static void MarkNotReplaySafe(HttpRequestMessage request)
     {
 #if NET

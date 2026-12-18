@@ -16,8 +16,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Changed
 
-- `RetryHandler` no longer repeats a write that could save data twice after a 502, 503 or 504: upserts that create records without a merge field, and file writes. These are still retried on 429. Queries, deletes, merges and updates by Record ID# retry as before.
-- Connection failures and timeouts during `UpsertAsync` now surface as `UpsertException` with the original exception as `InnerException`, instead of a bare `HttpRequestException` or `TaskCanceledException`.
+- `RetryHandler` retries creates without a merge field and file writes on 429 only, since they could be saved twice after a 502, 503 or 504.
+- Connection failures and timeouts in `UpsertAsync` are wrapped in `UpsertException`.
 - `QuickbaseException` is no longer sealed.
 
 ### Fixed
