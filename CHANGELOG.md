@@ -14,6 +14,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - `FilesClient.MaxFileSize` (17 MiB): larger uploads are refused before sending.
 - `QuickbaseOptions.MaxRequestsPerTenSeconds` (default 100): client-side pacing per realm and token.
 - `RetryHandler` retries dropped connections for requests that are safe to repeat.
+- `UpsertAsync` overloads for `IAsyncEnumerable` sources.
+- `UpsertOptions.MaxParallelBatches`, `StartAtRow` and `OnBatchSaved` for parallel imports that resume from a checkpoint.
 - `QuickbaseDotNet.AI`, a new package with Microsoft.Extensions.AI tools for any `IChatClient`. `AsAITools` gives a model allowlisted reads of apps, tables, records and reports. Upserts and deletes are opt-in and ask for approval by default.
 - An agent skill in `skills/quickbasenet` for Claude Code, GitHub Copilot and other coding agents, installable as a Claude Code plugin.
 - `llms.txt` at the repository root.

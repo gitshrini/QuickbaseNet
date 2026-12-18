@@ -169,6 +169,33 @@ catch (UpsertException ex)
 
 `OutcomeUnknown` is true after a dropped connection or a 502, 503 or 504, when the failed batch may have been saved. Resending it then is safe only with a merge field. Connection failures and timeouts are wrapped too; cancellation is not.
 
+### Large imports
+
+For hundreds of thousands of rows, stream the input, run a few batches at once and checkpoint as you go:
+
+```csharp
+var checkpoint = File.Exists("import.checkpoint") ? int.Parse(File.ReadAllText("import.checkpoint")) : 0;
+
+await qb.Records.UpsertAsync(tableId, ReadRowsAsync("projects.csv"), new UpsertOptions
+{
+    MergeFieldId = 6,
+    MaxParallelBatches = 3,
+    StartAtRow = checkpoint,
+    OnBatchSaved = (saved, ct) => File.WriteAllTextAsync("import.checkpoint", saved.NextRow.ToString(), ct),
+});
+
+static async IAsyncEnumerable<RecordData> ReadRowsAsync(string path)
+{
+    await foreach (var line in File.ReadLinesAsync(path))
+    {
+        var cells = line.Split(',');
+        yield return new RecordData { [6] = cells[0], [7] = cells[1] };
+    }
+}
+```
+
+Only the batches in flight are held in memory. `MaxParallelBatches` needs `MergeFieldId`, since parallel batches finish out of order and a resumed run may resend saved rows. `OnBatchSaved` runs in input order; every row before `NextRow` is saved. `StartAtRow` skips rows without renumbering, so `LineErrors` still refer to the full file.
+
 ## Deletes
 
 ```csharp
@@ -365,7 +392,6 @@ The packages target `net10.0` and `netstandard2.0`. That covers .NET 10 and late
 - Field and table management endpoints (create, update, delete)
 - Temporary token exchange through `/auth/temporary`
 - Formula evaluation through `/formula/run`
-- An `IAsyncEnumerable` overload for upserts that streams batches from a source you do not want in memory
 
 ## Building
 
