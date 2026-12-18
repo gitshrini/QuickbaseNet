@@ -80,12 +80,8 @@ public sealed class RecordsClient
         return UpsertAsync(tableId, new SyncAsyncEnumerable<RecordData>(records), options, cancellationToken);
     }
 
-    /// <summary>Creates or updates records read from a stream, in batches, without holding the whole input in memory.</summary>
-    /// <remarks>
-    /// Use it for large imports read from a file, a database or another API. The write rules match the
-    /// <see cref="IEnumerable{T}"/> overload. With <see cref="UpsertOptions.StartAtRow"/> the source is read from the
-    /// beginning and the rows before that index are skipped, so row numbers in results and errors always refer to the full input.
-    /// </remarks>
+    /// <summary>Creates or updates records from an async source, in batches.</summary>
+    /// <remarks>Row numbers in results and errors count from the start of the source, including rows skipped by <see cref="UpsertOptions.StartAtRow"/>.</remarks>
     public Task<UpsertResult> UpsertAsync(string tableId, IAsyncEnumerable<RecordData> records, UpsertOptions? options = null, CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(tableId);
@@ -97,16 +93,15 @@ public sealed class RecordsClient
         ArgumentOutOfRangeException.ThrowIfNegative(options.StartAtRow, nameof(options));
         if (options.MaxParallelBatches > 1 && options.MergeFieldId is null)
         {
-            // Batches finish out of order, so a failure can leave saved rows after the resume point. Only a merge
-            // field makes resending those rows harmless.
-            throw new ArgumentException("UpsertOptions.MaxParallelBatches above 1 requires MergeFieldId, so that a resumed run cannot create records twice.", nameof(options));
+            // Out-of-order completion can leave saved rows past the resume point.
+            throw new ArgumentException("MaxParallelBatches above 1 requires MergeFieldId.", nameof(options));
         }
 
         var runner = new UpsertRunner(_api, tableId, options, row => PrepareRow(row, options), cancellationToken);
         return runner.RunAsync(records);
     }
 
-    /// <summary>Creates or updates mapped objects read from a stream, in batches.</summary>
+    /// <summary>Creates or updates mapped objects from an async source, in batches.</summary>
     public Task<UpsertResult> UpsertAsync<T>(string tableId, IAsyncEnumerable<T> records, UpsertOptions? options = null, CancellationToken cancellationToken = default)
         where T : IRecordMapped<T>, new()
     {
@@ -171,9 +166,7 @@ public sealed class RecordsClient
         }
     }
 
-    // A repeat of the batch is harmless when every row is matched to an existing or merge-keyed record.
-    // Rows that create records with no merge field, and file values, which add a version on every write,
-    // would be saved twice if a request that Quickbase did process were sent again.
+    // Safe to resend only if no row creates a record without a merge field and no row writes a file.
     internal static bool IsReplaySafe(List<RecordData> batch, UpsertOptions options)
     {
         var mergesOnOtherField = options.MergeFieldId is { } merge && merge != 3;

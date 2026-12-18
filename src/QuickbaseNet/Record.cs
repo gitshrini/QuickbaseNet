@@ -78,7 +78,7 @@ public sealed class Record : IReadOnlyDictionary<int, JsonElement>
     public DateTimeOffset? GetDateTime(int fid) => _values.TryGetValue(fid, out var value) ? FieldConvert.ToDateTime(value, fid) : null;
 
     /// <summary>Reads a file attachment field.</summary>
-    /// <remarks>Null when the field is missing or holds no file. Pass a version number to <see cref="FilesClient.DownloadAsync"/> to get the contents.</remarks>
+    /// <remarks>Null when the field is missing or empty.</remarks>
     public FileAttachment? GetFile(int fid) => _values.TryGetValue(fid, out var value) ? FieldConvert.ToFile(value, fid) : null;
 
     /// <inheritdoc />

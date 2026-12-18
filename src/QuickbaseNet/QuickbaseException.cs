@@ -35,7 +35,6 @@ public class QuickbaseException : Exception
         RequestId = requestId;
     }
 
-    // Lets a derived exception carry the response details of the failure it wraps.
     private protected QuickbaseException(string message, Exception innerException, QuickbaseException? response)
         : base(message, innerException)
     {

@@ -140,7 +140,7 @@ Typed objects work too: `await qb.Records.UpsertAsync(tableId, projects)`.
 
 What the client does for you:
 
-- Records go out in batches of up to `BatchSize` (1,000 by default) and the results are merged. A batch is also sent early when the next row would take the request over `MaxRequestBytes` (24,000,000 by default), because Quickbase rejects upserts over 25 MB. Wide rows and file attachments split themselves without tuning.
+- Records go out in batches of up to `BatchSize` (1,000 by default) and the results are merged. Batches are also capped at `MaxRequestBytes` (24,000,000 by default) because Quickbase rejects upserts over 25 MB.
 - `LineErrors` row numbers point into the list you passed in. Quickbase numbers them per request, so without renumbering an error in the third batch would claim to be row 2.
 - Null values are skipped so a partly filled object never blanks out fields. Set `WriteNulls = true` to clear fields on purpose.
 - Fids 1, 2, 4 and 5 (Date Created, Date Modified, Record Owner, Last Modified By) are never sent.
@@ -149,7 +149,7 @@ What the client does for you:
 
 ### When a batch fails
 
-If a batch fails part way through a large write, `UpsertAsync` throws `UpsertException`, a `QuickbaseException` that also says what was already saved and where to pick up:
+A failed batch throws `UpsertException`, a `QuickbaseException` that also says what was saved and where to resume:
 
 ```csharp
 var rows = projects.Select(p => new RecordData { [6] = p.Name, [7] = p.Status }).ToList();
@@ -162,17 +162,16 @@ catch (UpsertException ex)
     Console.WriteLine($"{ex.Completed.CreatedRecordIds.Count} records saved before rows {ex.FailedRowIndex + 1}-{ex.FailedRowIndex + ex.FailedRowCount} failed");
     if (!ex.OutcomeUnknown)
     {
-        // Quickbase rejected the batch and saved none of it, so this is safe even without a merge field.
         await qb.Records.UpsertAsync(tableId, rows.Skip(ex.FailedRowIndex), new UpsertOptions { MergeFieldId = 6 });
     }
 }
 ```
 
-Rows before `FailedRowIndex` were saved and rows after the failed batch were never sent. `OutcomeUnknown` is true when the connection dropped or a gateway answered 502, 503 or 504, in which case the failed batch may or may not have been saved. Resending it is safe with a merge field. Without one, look the batch's records up first or they may be created twice. Connection failures and timeouts are wrapped the same way; your own cancellation is not.
+`OutcomeUnknown` is true after a dropped connection or a 502, 503 or 504, when the failed batch may have been saved. Resending it then is safe only with a merge field. Connection failures and timeouts are wrapped too; cancellation is not.
 
 ### Large imports
 
-For hundreds of thousands of rows, stream the input instead of loading it, run a few batches at once and save a checkpoint after each batch so a crash costs one batch, not the whole run:
+For hundreds of thousands of rows, stream the input, run a few batches at once and checkpoint as you go:
 
 ```csharp
 var checkpoint = File.Exists("import.checkpoint") ? int.Parse(File.ReadAllText("import.checkpoint")) : 0;
@@ -195,12 +194,7 @@ static async IAsyncEnumerable<RecordData> ReadRowsAsync(string path)
 }
 ```
 
-- `UpsertAsync` takes an `IAsyncEnumerable<RecordData>` (or of a mapped type), so only the batches in flight are held in memory.
-- `MaxParallelBatches` keeps that many requests running. It needs `MergeFieldId`, because parallel batches finish out of order and a resumed run may resend rows that were already saved. Pacing still applies, so the token stays under its rate limit.
-- `OnBatchSaved` is called in input order and never concurrently. `NextRow` means every row before it is saved, even when a later batch finished first.
-- `StartAtRow` skips that many input rows, so row numbers in `LineErrors` and `UpsertException` keep referring to the full file.
-
-Writing 500,000 rows of 20 fields takes about 4 seconds of client time and under 100 MB of memory; the rest is Quickbase. At 100 requests per 10 seconds, 500 batches of 1,000 rows need at least 50 seconds.
+Only the batches in flight are held in memory. `MaxParallelBatches` needs `MergeFieldId`, since parallel batches finish out of order and a resumed run may resend saved rows. `OnBatchSaved` runs in input order; every row before `NextRow` is saved. `StartAtRow` skips rows without renumbering, so `LineErrors` still refer to the full file.
 
 ## Deletes
 
@@ -212,9 +206,7 @@ An empty where clause throws `ArgumentException` before anything is sent. If you
 
 ## File attachments
 
-Quickbase sends and receives file contents as base64 text. `qb.Files` encodes and decodes for you, so you only deal with bytes and streams.
-
-Queries return the attachment's metadata, not its contents. `GetFile` reads it, and the version number tells the download which file to fetch:
+Quickbase moves file contents as base64 text. `qb.Files` handles the encoding, so you work with bytes and streams. Queries return attachment metadata; `GetFile` reads it and gives you the version to download:
 
 ```csharp
 var page = await qb.Records.QueryAsync(new RecordQuery { From = tableId, Select = [3, 8], Where = Filter.Fid(8).IsNotBlank() });
@@ -229,9 +221,9 @@ foreach (var record in page.Records)
 }
 ```
 
-`DownloadToAsync` decodes the response as it arrives, so memory use stays flat for large files. `DownloadAsync` returns the bytes and the file name from the `Content-Disposition` header when you want the whole file in memory.
+`DownloadToAsync` decodes while streaming, so large files never sit in memory. `DownloadAsync` returns the bytes and file name.
 
-Upload to an existing record with `UploadAsync`. Each upload adds a new version and keeps the old ones:
+`UploadAsync` adds a new version to an existing record:
 
 ```csharp
 await using var pdf = File.OpenRead("quote.pdf");
@@ -239,7 +231,7 @@ var attachment = await qb.Files.UploadAsync(tableId, recordId: 12, fieldId: 8, "
 Console.WriteLine($"Stored as version {attachment?.Latest?.VersionNumber}");
 ```
 
-The upload merges on Record ID#, so a record that does not exist throws `QuickbaseException` instead of creating a new one. To attach files while creating or updating records in bulk, put `FieldValue.File` in the upsert:
+A missing record throws `QuickbaseException` rather than creating one. In bulk upserts, use `FieldValue.File`:
 
 ```csharp
 await qb.Records.UpsertAsync(tableId,
@@ -248,7 +240,7 @@ await qb.Records.UpsertAsync(tableId,
 ]);
 ```
 
-Quickbase takes a file only inside an upsert body, which is capped at 25 MB, and the REST API has no chunked upload. Base64 makes a file a third larger, so `FilesClient.MaxFileSize` (17 MiB) is the largest file that fits. `UploadAsync` refuses a bigger file before sending anything, and a stream that cannot report its length is read only until it passes the limit. In bulk upserts, rows with files get their own smaller batches automatically, and a single row that cannot fit throws `UpsertException` after the rows before it are saved. `DeleteVersionAsync` removes a single version.
+Uploads go inside a 25 MB request and the REST API has no chunked upload, so `FilesClient.MaxFileSize` (17 MiB after base64) is the limit; larger files are refused before sending. In bulk upserts, rows with files are batched by size automatically. `DeleteVersionAsync` removes one version.
 
 ## Filters
 
@@ -367,13 +359,13 @@ catch (QuickbaseException ex) when (ex.StatusCode == HttpStatusCode.BadRequest)
 
 ## Retries
 
-`RetryHandler` retries 429, 502, 503 and 504. It honors `Retry-After` in either the seconds or the date form. Without that header it waits `BaseDelay * 2^(attempt - 1)`, capped at `MaxDelay`, then picks a random point in the upper half of that window so a burst of throttled clients does not retry in lockstep. Request bodies are buffered so every attempt sends the same bytes. A connection that drops before any response arrives is retried with the same backoff, for requests that are safe to repeat. Waits go through `TimeProvider`, which is how the tests check timing without sleeping.
+`RetryHandler` retries 429, 502, 503 and 504. It honors `Retry-After` in either the seconds or the date form. Without that header it waits `BaseDelay * 2^(attempt - 1)`, capped at `MaxDelay`, then picks a random point in the upper half of that window so a burst of throttled clients does not retry in lockstep. Request bodies are buffered so every attempt sends the same bytes. Dropped connections are retried too, for requests that are safe to repeat. Waits go through `TimeProvider`, which is how the tests check timing without sleeping.
 
-A POST that hit a 502, 503 or 504 may have been processed before the gateway gave up, so the client only repeats writes that are safe to repeat. Upserts with a merge field, and updates where every row has Record ID#, are retried like any other request. Upserts that would create records without a merge field, and anything that writes a file (each write adds a version), are retried on 429 only, which Quickbase sends before doing any work. If you replace `RetryHandler` with your own pipeline, it does not see this distinction.
+A 502, 503 or 504 doesn't prove Quickbase dropped the request, so writes that could save twice (creates without a merge field, file uploads) are retried on 429 only. Everything else retries as above. A custom retry pipeline in place of `RetryHandler` doesn't get this.
 
 ## Rate limits
 
-Quickbase allows 100 requests per 10 seconds per user token and answers 429 past that. The client paces itself to `MaxRequestsPerTenSeconds`, counted across every `QuickbaseClient` in the process that uses the same realm and token, so parallel jobs wait their turn instead of collecting 429s. Lower it when other processes or integrations use the same token, since the client cannot see their requests. A 429 that still gets through is retried as above.
+Quickbase allows 100 requests per 10 seconds per user token. The client paces itself to `MaxRequestsPerTenSeconds`, shared by every client in the process with the same realm and token. Lower it if other processes use the token.
 
 ## Options
 
@@ -386,7 +378,7 @@ Quickbase allows 100 requests per 10 seconds per user token and answers 429 past
 | `UserAgent` | | Your app's product token, sent before `QuickbaseNet/{version}` |
 | `BaseAddress` | `https://api.quickbase.com/v1/` | Change only for a proxy |
 | `Timeout` | 100 s | Applies when the client creates its own `HttpClient` or comes from DI |
-| `MaxRequestsPerTenSeconds` | 100 | Client-side pacing, shared by every client in the process with the same realm and token. Zero turns it off |
+| `MaxRequestsPerTenSeconds` | 100 | Client-side pacing per realm and token. Zero turns it off |
 | `Retry.MaxRetries` | 3 | Zero turns retries off |
 | `Retry.BaseDelay` | 1 s | First backoff step |
 | `Retry.MaxDelay` | 30 s | Cap for backoff and for `Retry-After` |

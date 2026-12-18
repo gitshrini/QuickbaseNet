@@ -2,16 +2,16 @@ using System.Text.Json.Serialization;
 
 namespace QuickbaseNet;
 
-/// <summary>The value of a file attachment field as queries and reports return it.</summary>
+/// <summary>Value of a file attachment field.</summary>
 public sealed class FileAttachment
 {
-    /// <summary>Path of the latest version relative to the API root, such as <c>/files/bqx7xre7m/12/8/3</c>.</summary>
+    /// <summary>API path of the latest version, such as <c>/files/bqx7xre7m/12/8/3</c>.</summary>
     public string? Url { get; init; }
 
-    /// <summary>Every stored version, oldest first.</summary>
+    /// <summary>Stored versions, oldest first.</summary>
     public IReadOnlyList<FileVersion> Versions { get; init; } = [];
 
-    /// <summary>The newest version, or null when the field holds no file.</summary>
+    /// <summary>Newest version.</summary>
     [JsonIgnore]
     public FileVersion? Latest => Versions.OrderBy(static version => version.VersionNumber).LastOrDefault();
 }
@@ -19,20 +19,20 @@ public sealed class FileAttachment
 /// <summary>One stored version of a file attachment.</summary>
 public sealed class FileVersion
 {
-    /// <summary>Version number, starting at 1. Pass it to <see cref="FilesClient.DownloadAsync"/>.</summary>
+    /// <summary>Version number, starting at 1.</summary>
     public int VersionNumber { get; init; }
 
-    /// <summary>File name as uploaded.</summary>
+    /// <summary>File name.</summary>
     public string FileName { get; init; } = "";
 
-    /// <summary>When the version was uploaded.</summary>
+    /// <summary>Upload time.</summary>
     public DateTimeOffset? Uploaded { get; init; }
 
-    /// <summary>The user who uploaded the version.</summary>
+    /// <summary>Uploader.</summary>
     public FileCreator? Creator { get; init; }
 }
 
-/// <summary>The user who uploaded a file version.</summary>
+/// <summary>User who uploaded a file version.</summary>
 public sealed class FileCreator
 {
     /// <summary>Quickbase user ID.</summary>
@@ -44,11 +44,11 @@ public sealed class FileCreator
     /// <summary>Email address.</summary>
     public string? Email { get; init; }
 
-    /// <summary>User name, when it differs from the email address.</summary>
+    /// <summary>User name, if different from the email address.</summary>
     public string? UserName { get; init; }
 }
 
 /// <summary>A downloaded file.</summary>
-/// <param name="FileName">Name from the <c>Content-Disposition</c> header, or null when Quickbase sent none.</param>
-/// <param name="Content">Decoded file bytes.</param>
+/// <param name="FileName">Name from <c>Content-Disposition</c>, if any.</param>
+/// <param name="Content">File contents.</param>
 public sealed record FileDownload(string? FileName, byte[] Content);

@@ -20,14 +20,12 @@ public readonly struct FieldValue : IEquatable<FieldValue>
     /// <summary>Whether the value is null.</summary>
     public bool IsNull => _value is null;
 
-    // Each write of a file adds a version, so repeating a request that carries one stores the file twice.
     internal bool IsFile => _value is FileUpload;
 
     /// <summary>Creates a date value written as <c>yyyy-MM-dd</c>.</summary>
     public static FieldValue Date(DateTime date) => new(new DateOnlyValue(date.Date));
 
-    /// <summary>Creates a file to upload to a file attachment field. Each upload adds a new version.</summary>
-    /// <remarks>The content is sent base64 encoded inside the request body, which grows it by a third.</remarks>
+    /// <summary>Creates a file for a file attachment field. Each write adds a version.</summary>
     public static FieldValue File(string fileName, byte[] content)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(fileName);
@@ -166,7 +164,6 @@ public readonly struct FieldValue : IEquatable<FieldValue>
                 json.WriteTo(writer);
                 break;
             case FileUpload file:
-                // Quickbase needs plain base64 with no line breaks, which is what the writer produces.
                 writer.WriteStartObject();
                 writer.WriteString("fileName", file.FileName);
                 writer.WriteBase64String("data", file.Content);

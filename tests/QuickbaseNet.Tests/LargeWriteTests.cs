@@ -21,7 +21,7 @@ public sealed class LargeWriteTests
         var qb = TestClient.Create(handler);
         var rows = Enumerable.Range(1, 10).Select(i => new RecordData { [6] = new string('x', 100) + i }).ToList();
 
-        // Each row is about 120 bytes as JSON, so 1,024 bytes of envelope plus 250 holds two rows.
+        // ~120 bytes per row: two fit beside the 1,024 byte envelope allowance.
         var result = await qb.Records.UpsertAsync("t", rows, new UpsertOptions { MaxRequestBytes = 1024 + 250 }, TestContext.Current.CancellationToken);
 
         Assert.Equal(5, handler.Requests.Count);
@@ -108,7 +108,7 @@ public sealed class LargeWriteTests
         await Task.Delay(50, TestContext.Current.CancellationToken);
         Assert.Equal(2, handler.Requests.Count);
 
-        // The first request leaves the window ten seconds after it started.
+        // The first request leaves the window at 10 s.
         time.Advance(TimeSpan.FromSeconds(6));
         await third;
         Assert.Equal(3, handler.Requests.Count);
@@ -187,7 +187,6 @@ public sealed class LargeWriteTests
         var handler = new FakeHandler();
         responses(handler);
 
-        // A zero base delay keeps the backoff from waiting on the fake clock.
         var retry = new RetryHandler(new RetryOptions { MaxRetries = 3, BaseDelay = TimeSpan.Zero }, new FakeTimeProvider()) { InnerHandler = handler };
         var client = new QuickbaseClient(new HttpClient(retry), new QuickbaseOptions { Realm = "acme", UserToken = "b1234_abc", MaxRequestsPerTenSeconds = 0 });
         return (client, handler);
