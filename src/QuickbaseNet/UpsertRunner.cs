@@ -119,7 +119,10 @@ internal sealed class UpsertRunner
 
     private async Task DispatchAsync(UpsertBatch batch, int start)
     {
-        while (_inFlight.Count >= _options.MaxParallelBatches)
+        // Batches that finished ahead of a slow one still count, up to a second window, so the
+        // checkpoint never falls more than 2 x MaxParallelBatches batches behind what was sent.
+        while (_inFlight.Count >= _options.MaxParallelBatches
+            || (_inFlight.Count > 0 && _inFlight.Count + _savedOutOfOrder.Count >= 2 * _options.MaxParallelBatches))
         {
             await CompleteOneAsync().ConfigureAwait(false);
         }
