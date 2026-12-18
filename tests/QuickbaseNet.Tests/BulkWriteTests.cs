@@ -132,8 +132,11 @@ public sealed class BulkWriteTests
         var run = qb.Records.UpsertAsync("t", Rows(6), options, TestContext.Current.CancellationToken);
 
         await handler.WaitForRequestsAsync(2);
-        handler.Complete(1, Created(2, 3));
+
+        // The first batch fails while the second is still running, so no third batch is started.
         handler.Fail(0, HttpStatusCode.BadRequest);
+        await Task.Delay(50, TestContext.Current.CancellationToken);
+        handler.Complete(1, Created(2, 3));
         var ex = await Assert.ThrowsAsync<UpsertException>(() => run);
 
         Assert.Equal(0, ex.FailedRowIndex);
