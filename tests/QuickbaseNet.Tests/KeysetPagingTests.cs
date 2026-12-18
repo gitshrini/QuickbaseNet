@@ -7,7 +7,7 @@ public sealed class KeysetPagingTests
     [Fact]
     public async Task Pages_after_the_last_record_id_until_nothing_is_left()
     {
-        // Quickbase caps pages by size, so the first page holds 3 of 7 and the second 3 of the remaining 4.
+        // Size-capped pages: 3 of 7, then 3 of the remaining 4.
         var handler = new FakeHandler()
             .RespondJson(Responses.Page(1, 3, 7, 0))
             .RespondJson(Responses.Page(4, 3, 4, 0))

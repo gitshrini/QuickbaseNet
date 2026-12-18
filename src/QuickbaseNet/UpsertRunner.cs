@@ -2,12 +2,8 @@ using QuickbaseNet.Json;
 
 namespace QuickbaseNet;
 
-// Runs one UpsertAsync call: reads rows, packs them into size-limited batches, keeps up to MaxParallelBatches
-// requests in flight and folds the results back together in input order.
-//
-// Progress is tracked as a contiguous prefix of the input: every row before _nextRow is saved. Checkpoints report
-// that prefix, never a batch that finished early while one before it is still running, so a caller who persists a
-// checkpoint and restarts from it never skips a row.
+// Batches the input, keeps up to MaxParallelBatches requests in flight and merges results in input order.
+// Checkpoints only ever report a contiguous saved prefix (_nextRow), so resuming from one never skips a row.
 internal sealed class UpsertRunner
 {
     private readonly ApiConnection _api;
@@ -43,7 +39,6 @@ internal sealed class UpsertRunner
         }
         catch
         {
-            // Never leave requests running unobserved behind an exception.
             await AbandonInFlightAsync().ConfigureAwait(false);
             throw;
         }
@@ -161,7 +156,7 @@ internal sealed class UpsertRunner
         }
         catch (Exception ex) when (ex is QuickbaseException or HttpRequestException || (ex is TaskCanceledException && !_cancellationToken.IsCancellationRequested))
         {
-            // Keep the earliest failure: it is where a resumed run has to start.
+            // The earliest failure is the resume point.
             if (_failure is null || batch.Start < _failure.Start)
             {
                 _failure = new Failure(batch.Start, batch.Rows, ex);
@@ -199,7 +194,7 @@ internal sealed class UpsertRunner
             }
             catch (Exception)
             {
-                // The exception already on its way out is the one the caller needs.
+                // Already failing; the original exception wins.
             }
         }
 
@@ -210,13 +205,11 @@ internal sealed class UpsertRunner
     {
         var error = new QuickbaseException(string.Format(
             System.Globalization.CultureInfo.InvariantCulture,
-            "Row {0} is {1:N0} bytes as JSON, which does not fit in a request of at most {2:N0} bytes. Quickbase rejects requests over 25 MB; a file attachment over {3:N0} bytes cannot be uploaded through the REST API.",
+            "Row {0} is {1:N0} bytes, over MaxRequestBytes ({2:N0}).",
             index + 1,
             bytes,
-            _options.MaxRequestBytes,
-            FilesClient.MaxFileSize));
+            _options.MaxRequestBytes));
 
-        // Nothing of this row was sent, so resending from it is safe once the row is fixed.
         return new UpsertException(error, _result.ToResult(), index, 1, outcomeUnknown: false);
     }
 
@@ -236,7 +229,6 @@ internal sealed class UpsertAccumulator
     private readonly Dictionary<int, IReadOnlyList<string>> _lineErrors = [];
     private int _processed;
 
-    // offset is the zero-based input index of the batch's first row.
     public void Add(UpsertResponse response, int offset)
     {
         var metadata = response.Metadata;
@@ -246,8 +238,7 @@ internal sealed class UpsertAccumulator
         _records.AddRange(response.Data);
         _processed += metadata.TotalNumberOfRecordsProcessed;
 
-        // Quickbase numbers lineErrors from 1 within each request. Shift them so row numbers
-        // point into the caller's full input rather than into whichever batch failed.
+        // lineErrors are numbered per request; shift them to input row numbers.
         foreach (var error in metadata.LineErrors ?? [])
         {
             _lineErrors[error.Key + offset] = error.Value;
@@ -257,7 +248,6 @@ internal sealed class UpsertAccumulator
     public UpsertResult ToResult() => new([.. _created], [.. _updated], [.. _unchanged], _processed, new Dictionary<int, IReadOnlyList<string>>(_lineErrors), [.. _records]);
 }
 
-// Lets the synchronous overloads share the streaming pipeline without a package dependency.
 internal sealed class SyncAsyncEnumerable<T>(IEnumerable<T> source) : IAsyncEnumerable<T>
 {
     public IAsyncEnumerator<T> GetAsyncEnumerator(CancellationToken cancellationToken = default) => new Enumerator(source.GetEnumerator(), cancellationToken);

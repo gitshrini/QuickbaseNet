@@ -69,19 +69,11 @@ public sealed class RecordsClient
         }
     }
 
-    /// <summary>Streams every matching record in Record ID# order, paging by key instead of by offset.</summary>
+    /// <summary>Streams every matching record in Record ID# order, paging by key rather than offset.</summary>
     /// <remarks>
-    /// <para>
-    /// Use it for large tables and long reads. Offset paging (<see cref="QueryAllAsync(RecordQuery, CancellationToken)"/>)
-    /// can skip a record when another one is deleted or stops matching while the read is in progress, and Quickbase does
-    /// more work for every page deep into a big table. Here each page asks for the records after the last Record ID# seen,
-    /// so changes elsewhere in the table cannot shift the pages.
-    /// </para>
-    /// <para>
-    /// The query is sorted by Record ID#, so <see cref="RecordQuery.SortBy"/> and <see cref="RecordQuery.GroupBy"/> must be
-    /// null, and fid 3 is added to <see cref="RecordQuery.Select"/> when missing. <see cref="QueryOptions.Top"/> sets the
-    /// page size. To resume a read that stopped, pass the last Record ID# you processed as <paramref name="afterRecordId"/>.
-    /// </para>
+    /// Unlike offset paging, records deleted or edited mid-read can't cause skips. <see cref="RecordQuery.SortBy"/> and
+    /// <see cref="RecordQuery.GroupBy"/> must be null; fid 3 is added to <see cref="RecordQuery.Select"/>. Pass the last
+    /// Record ID# processed as <paramref name="afterRecordId"/> to resume.
     /// </remarks>
     public async IAsyncEnumerable<Record> QueryAllByRecordIdAsync(RecordQuery query, long afterRecordId = 0, [EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
@@ -89,7 +81,7 @@ public sealed class RecordsClient
         ArgumentException.ThrowIfNullOrWhiteSpace(query.From, nameof(query));
         if (query.SortBy is not null || query.GroupBy is not null)
         {
-            throw new ArgumentException("QueryAllByRecordIdAsync sorts by Record ID# itself, so SortBy and GroupBy must be null.", nameof(query));
+            throw new ArgumentException("SortBy and GroupBy must be null; results are ordered by Record ID#.", nameof(query));
         }
 
         var select = query.Select is null || query.Select.Contains(3) ? query.Select : [.. query.Select, 3];
@@ -110,11 +102,11 @@ public sealed class RecordsClient
 
             foreach (var record in page.Records)
             {
-                last = record.Rid ?? throw new InvalidOperationException("Quickbase returned a record without Record ID# (fid 3). Set RecordQuery.Select so that it includes fid 3.");
+                last = record.Rid ?? throw new InvalidOperationException("Record ID# (fid 3) missing from results; include it in Select.");
                 yield return record;
             }
 
-            // TotalRecords counts what is left after the last key, so a page that holds all of it is the final one.
+            // TotalRecords counts only what remains after the key.
             if (page.Records.Count == 0 || page.Records.Count >= page.TotalRecords)
             {
                 yield break;
@@ -123,7 +115,6 @@ public sealed class RecordsClient
     }
 
     /// <summary>Streams every matching record in Record ID# order, mapped to <typeparamref name="T"/>.</summary>
-    /// <remarks>Selects the mapped fids plus Record ID# when <see cref="RecordQuery.Select"/> is null. See the untyped overload for the paging rules.</remarks>
     public async IAsyncEnumerable<T> QueryAllByRecordIdAsync<T>(RecordQuery query, long afterRecordId = 0, [EnumeratorCancellation] CancellationToken cancellationToken = default)
         where T : IRecordMapped<T>, new()
     {
@@ -145,12 +136,8 @@ public sealed class RecordsClient
         return UpsertAsync(tableId, new SyncAsyncEnumerable<RecordData>(records), options, cancellationToken);
     }
 
-    /// <summary>Creates or updates records read from a stream, in batches, without holding the whole input in memory.</summary>
-    /// <remarks>
-    /// Use it for large imports read from a file, a database or another API. The write rules match the
-    /// <see cref="IEnumerable{T}"/> overload. With <see cref="UpsertOptions.StartAtRow"/> the source is read from the
-    /// beginning and the rows before that index are skipped, so row numbers in results and errors always refer to the full input.
-    /// </remarks>
+    /// <summary>Creates or updates records from an async source, in batches.</summary>
+    /// <remarks>Row numbers in results and errors count from the start of the source, including rows skipped by <see cref="UpsertOptions.StartAtRow"/>.</remarks>
     public Task<UpsertResult> UpsertAsync(string tableId, IAsyncEnumerable<RecordData> records, UpsertOptions? options = null, CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(tableId);
@@ -162,16 +149,15 @@ public sealed class RecordsClient
         ArgumentOutOfRangeException.ThrowIfNegative(options.StartAtRow, nameof(options));
         if (options.MaxParallelBatches > 1 && options.MergeFieldId is null)
         {
-            // Batches finish out of order, so a failure can leave saved rows after the resume point. Only a merge
-            // field makes resending those rows harmless.
-            throw new ArgumentException("UpsertOptions.MaxParallelBatches above 1 requires MergeFieldId, so that a resumed run cannot create records twice.", nameof(options));
+            // Out-of-order completion can leave saved rows past the resume point.
+            throw new ArgumentException("MaxParallelBatches above 1 requires MergeFieldId.", nameof(options));
         }
 
         var runner = new UpsertRunner(_api, tableId, options, row => PrepareRow(row, options), cancellationToken);
         return runner.RunAsync(records);
     }
 
-    /// <summary>Creates or updates mapped objects read from a stream, in batches.</summary>
+    /// <summary>Creates or updates mapped objects from an async source, in batches.</summary>
     public Task<UpsertResult> UpsertAsync<T>(string tableId, IAsyncEnumerable<T> records, UpsertOptions? options = null, CancellationToken cancellationToken = default)
         where T : IRecordMapped<T>, new()
     {
@@ -236,9 +222,7 @@ public sealed class RecordsClient
         }
     }
 
-    // A repeat of the batch is harmless when every row is matched to an existing or merge-keyed record.
-    // Rows that create records with no merge field, and file values, which add a version on every write,
-    // would be saved twice if a request that Quickbase did process were sent again.
+    // Safe to resend only if no row creates a record without a merge field and no row writes a file.
     internal static bool IsReplaySafe(List<RecordData> batch, UpsertOptions options)
     {
         var mergesOnOtherField = options.MergeFieldId is { } merge && merge != 3;

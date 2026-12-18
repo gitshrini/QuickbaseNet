@@ -94,7 +94,7 @@ public sealed class BulkWriteTests
 
         await handler.WaitForRequestsAsync(2);
 
-        // The second batch finishing frees a slot for the third, but its checkpoint waits for the first.
+        // Batch 2 frees a slot for batch 3, but its checkpoint waits for batch 1.
         handler.Complete(1, Created(1, 102));
         await handler.WaitForRequestsAsync(3);
         Assert.Empty(checkpoints);
@@ -133,7 +133,7 @@ public sealed class BulkWriteTests
 
         await handler.WaitForRequestsAsync(2);
 
-        // The first batch fails while the second is still running, so no third batch is started.
+        // Fail batch 1 while batch 2 is in flight so batch 3 never starts.
         handler.Fail(0, HttpStatusCode.BadRequest);
         await Task.Delay(50, TestContext.Current.CancellationToken);
         handler.Complete(1, Created(2, 3));
@@ -191,7 +191,7 @@ public sealed class BulkWriteTests
     private static QuickbaseClient Client(HttpMessageHandler handler) =>
         new(new HttpClient(handler), new QuickbaseOptions { Realm = "acme", UserToken = "b1234_abc", MaxRequestsPerTenSeconds = 0 });
 
-    // Holds every request until the test answers it, so tests choose the order in which batches finish.
+    // Holds each request until the test answers it.
     private sealed class GatedHandler : HttpMessageHandler
     {
         private readonly ConcurrentDictionary<int, TaskCompletionSource<HttpResponseMessage>> _pending = new();

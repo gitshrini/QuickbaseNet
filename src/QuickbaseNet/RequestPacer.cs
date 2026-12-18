@@ -3,9 +3,7 @@ using System.Runtime.CompilerServices;
 
 namespace QuickbaseNet;
 
-// Sliding-window limit on request starts. Quickbase counts requests per user token, so every client in the process
-// that uses the same realm and token shares one pacer. Pacers are kept per TimeProvider so tests with a fake clock
-// never share state with real clients.
+// Sliding window over request starts, shared per realm and token. Keyed by TimeProvider too so fake clocks stay isolated.
 [System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "CA1001", Justification = "Pacers live for the process; the semaphore never allocates a wait handle.")]
 internal sealed class RequestPacer
 {
