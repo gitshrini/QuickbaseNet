@@ -7,6 +7,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Added
 
+- `QuickbaseDotNet.AI`, a new package with Microsoft.Extensions.AI tools for any `IChatClient`. `AsAITools` gives a model allowlisted reads of apps, tables, records and reports. Upserts and deletes are opt-in and ask for approval by default.
+- An agent skill in `skills/quickbasenet` for coding agents.
+- `llms.txt` at the repository root.
+
+## [0.3.0] - 2026-12-18
+
+### Added
+
 - `qb.Files`: `DownloadAsync`, `DownloadToAsync`, `UploadAsync` and `DeleteVersionAsync`.
 - `Record.GetFile` and `FieldValue.File` for reading and writing file attachment fields.
 - `UpsertException` reports what earlier batches saved and where to resume when a batch fails.
@@ -17,9 +25,6 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - `UpsertAsync` overloads for `IAsyncEnumerable` sources.
 - `UpsertOptions.MaxParallelBatches`, `StartAtRow` and `OnBatchSaved` for parallel imports that resume from a checkpoint.
 - `RecordsClient.QueryAllByRecordIdAsync` pages by Record ID# instead of offset, so long reads don't skip records and can resume.
-- `QuickbaseDotNet.AI`, a new package with Microsoft.Extensions.AI tools for any `IChatClient`. `AsAITools` gives a model allowlisted reads of apps, tables, records and reports. Upserts and deletes are opt-in and ask for approval by default.
-- An agent skill in `skills/quickbasenet` for coding agents.
-- `llms.txt` at the repository root.
 
 ### Changed
 
@@ -64,6 +69,7 @@ First release, published as `QuickbaseDotNet` and `QuickbaseDotNet.Extensions.De
 - Tracing through the `QuickbaseNet` ActivitySource and metrics through the `QuickbaseNet` meter.
 - `QuickbaseNet.Extensions.DependencyInjection` with options validation, named and keyed clients and `RemoveRetryHandler`.
 
-[Unreleased]: https://github.com/gitshrini/QuickbaseNet/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/gitshrini/QuickbaseNet/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/gitshrini/QuickbaseNet/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/gitshrini/QuickbaseNet/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/gitshrini/QuickbaseNet/releases/tag/v0.1.0
