@@ -116,6 +116,40 @@ public sealed class BulkWriteTests
     }
 
     [Fact]
+    public async Task A_slow_batch_limits_how_far_later_batches_run_ahead()
+    {
+        var handler = new GatedHandler();
+        var qb = Client(handler);
+        var options = new UpsertOptions { MergeFieldId = 6, BatchSize = 1, MaxParallelBatches = 2 };
+
+        var run = qb.Records.UpsertAsync("t", Rows(8), options, TestContext.Current.CancellationToken);
+
+        // Batch 1 stalls; batches 2-4 finish, which fills the window of 2 x MaxParallelBatches.
+        for (var i = 1; i <= 3; i++)
+        {
+            await handler.WaitForRequestsAsync(i + 1);
+            handler.Complete(i, Created(1, 100 + i));
+        }
+
+        await Task.Delay(50, TestContext.Current.CancellationToken);
+        Assert.Equal(4, handler.Started);
+
+        handler.Complete(0, Created(1, 100));
+        for (var i = 4; i < 8; i++)
+        {
+            for (var wait = 0; wait < 200 && handler.Started <= i; wait++)
+            {
+                await Task.Delay(10, TestContext.Current.CancellationToken);
+            }
+
+            handler.Complete(i, Created(1, 100 + i));
+        }
+
+        var result = await run;
+        Assert.Equal(8, result.CreatedRecordIds.Count);
+    }
+
+    [Fact]
     public async Task Parallel_failure_keeps_later_saved_batches_but_resumes_from_the_failure()
     {
         var handler = new GatedHandler();
