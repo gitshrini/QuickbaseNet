@@ -119,6 +119,21 @@ await foreach (var record in qb.Reports.RunAllAsync(tableId, reportId: "7", page
 }
 ```
 
+### Large tables and long reads
+
+Offset paging has two weaknesses on a table with hundreds of thousands of records. If a record ahead of the cursor is deleted or stops matching the filter while you read, every later record shifts back by one and the record at the page boundary is skipped. And each page deep into the table costs Quickbase more. `QueryAllByRecordIdAsync` pages by key instead: it sorts by Record ID# and asks for the records after the last one it returned.
+
+```csharp
+long lastRid = 0;
+await foreach (var record in qb.Records.QueryAllByRecordIdAsync(new RecordQuery { From = tableId, Select = [6, 7] }))
+{
+    Console.WriteLine(record.GetString(6));
+    lastRid = record.Rid!.Value;
+}
+```
+
+Records come back in Record ID# order, so `SortBy` and `GroupBy` must be null, and fid 3 is added to `Select`. Save `lastRid` as you go and pass it as `afterRecordId` to pick a stopped read up where it left off. A typed overload `QueryAllByRecordIdAsync<T>` maps as you read.
+
 ## Upserts
 
 ```csharp

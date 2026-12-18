@@ -69,6 +69,71 @@ public sealed class RecordsClient
         }
     }
 
+    /// <summary>Streams every matching record in Record ID# order, paging by key instead of by offset.</summary>
+    /// <remarks>
+    /// <para>
+    /// Use it for large tables and long reads. Offset paging (<see cref="QueryAllAsync(RecordQuery, CancellationToken)"/>)
+    /// can skip a record when another one is deleted or stops matching while the read is in progress, and Quickbase does
+    /// more work for every page deep into a big table. Here each page asks for the records after the last Record ID# seen,
+    /// so changes elsewhere in the table cannot shift the pages.
+    /// </para>
+    /// <para>
+    /// The query is sorted by Record ID#, so <see cref="RecordQuery.SortBy"/> and <see cref="RecordQuery.GroupBy"/> must be
+    /// null, and fid 3 is added to <see cref="RecordQuery.Select"/> when missing. <see cref="QueryOptions.Top"/> sets the
+    /// page size. To resume a read that stopped, pass the last Record ID# you processed as <paramref name="afterRecordId"/>.
+    /// </para>
+    /// </remarks>
+    public async IAsyncEnumerable<Record> QueryAllByRecordIdAsync(RecordQuery query, long afterRecordId = 0, [EnumeratorCancellation] CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(query);
+        ArgumentException.ThrowIfNullOrWhiteSpace(query.From, nameof(query));
+        if (query.SortBy is not null || query.GroupBy is not null)
+        {
+            throw new ArgumentException("QueryAllByRecordIdAsync sorts by Record ID# itself, so SortBy and GroupBy must be null.", nameof(query));
+        }
+
+        var select = query.Select is null || query.Select.Contains(3) ? query.Select : [.. query.Select, 3];
+        var options = (query.Options ?? new QueryOptions()) with { Skip = null };
+        var last = afterRecordId;
+        while (true)
+        {
+            var after = Filter.Fid(3).Over(last).ToString();
+            var page = await QueryAsync(
+                query with
+                {
+                    Where = string.IsNullOrWhiteSpace(query.Where) ? after : "(" + query.Where + ")AND" + after,
+                    Select = select,
+                    SortBy = [Sort.Asc(3)],
+                    Options = options,
+                },
+                cancellationToken).ConfigureAwait(false);
+
+            foreach (var record in page.Records)
+            {
+                last = record.Rid ?? throw new InvalidOperationException("Quickbase returned a record without Record ID# (fid 3). Set RecordQuery.Select so that it includes fid 3.");
+                yield return record;
+            }
+
+            // TotalRecords counts what is left after the last key, so a page that holds all of it is the final one.
+            if (page.Records.Count == 0 || page.Records.Count >= page.TotalRecords)
+            {
+                yield break;
+            }
+        }
+    }
+
+    /// <summary>Streams every matching record in Record ID# order, mapped to <typeparamref name="T"/>.</summary>
+    /// <remarks>Selects the mapped fids plus Record ID# when <see cref="RecordQuery.Select"/> is null. See the untyped overload for the paging rules.</remarks>
+    public async IAsyncEnumerable<T> QueryAllByRecordIdAsync<T>(RecordQuery query, long afterRecordId = 0, [EnumeratorCancellation] CancellationToken cancellationToken = default)
+        where T : IRecordMapped<T>, new()
+    {
+        var mapper = RecordMapper.For<T>();
+        await foreach (var record in QueryAllByRecordIdAsync(SelectMapped(query, mapper), afterRecordId, cancellationToken).ConfigureAwait(false))
+        {
+            yield return mapper.Read(record);
+        }
+    }
+
     /// <summary>Creates or updates records in batches.</summary>
     /// <remarks>
     /// Nulls are skipped unless <see cref="UpsertOptions.WriteNulls"/> is set. Built-in read-only fields

@@ -421,3 +421,5 @@ QuickbaseNet.UpsertOptions.OnBatchSaved.get -> System.Func<QuickbaseNet.UpsertCh
 QuickbaseNet.UpsertOptions.OnBatchSaved.init -> void
 QuickbaseNet.UpsertOptions.StartAtRow.get -> int
 QuickbaseNet.UpsertOptions.StartAtRow.init -> void
+QuickbaseNet.RecordsClient.QueryAllByRecordIdAsync(QuickbaseNet.RecordQuery! query, long afterRecordId = 0, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IAsyncEnumerable<QuickbaseNet.Record!>!
+QuickbaseNet.RecordsClient.QueryAllByRecordIdAsync<T>(QuickbaseNet.RecordQuery! query, long afterRecordId = 0, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IAsyncEnumerable<T>!
