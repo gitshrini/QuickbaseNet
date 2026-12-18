@@ -16,6 +16,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - `RetryHandler` retries dropped connections for requests that are safe to repeat.
 - `UpsertAsync` overloads for `IAsyncEnumerable` sources.
 - `UpsertOptions.MaxParallelBatches`, `StartAtRow` and `OnBatchSaved` for parallel imports that resume from a checkpoint.
+- `RecordsClient.QueryAllByRecordIdAsync` pages by Record ID# instead of offset, so long reads don't skip records and can resume.
 - `QuickbaseDotNet.AI`, a new package with Microsoft.Extensions.AI tools for any `IChatClient`. `AsAITools` gives a model allowlisted reads of apps, tables, records and reports. Upserts and deletes are opt-in and ask for approval by default.
 - An agent skill in `skills/quickbasenet` for Claude Code, GitHub Copilot and other coding agents, installable as a Claude Code plugin.
 - `llms.txt` at the repository root.

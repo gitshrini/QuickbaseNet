@@ -69,6 +69,62 @@ public sealed class RecordsClient
         }
     }
 
+    /// <summary>Streams every matching record in Record ID# order, paging by key rather than offset.</summary>
+    /// <remarks>
+    /// Unlike offset paging, records deleted or edited mid-read can't cause skips. <see cref="RecordQuery.SortBy"/> and
+    /// <see cref="RecordQuery.GroupBy"/> must be null; fid 3 is added to <see cref="RecordQuery.Select"/>. Pass the last
+    /// Record ID# processed as <paramref name="afterRecordId"/> to resume.
+    /// </remarks>
+    public async IAsyncEnumerable<Record> QueryAllByRecordIdAsync(RecordQuery query, long afterRecordId = 0, [EnumeratorCancellation] CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(query);
+        ArgumentException.ThrowIfNullOrWhiteSpace(query.From, nameof(query));
+        if (query.SortBy is not null || query.GroupBy is not null)
+        {
+            throw new ArgumentException("SortBy and GroupBy must be null; results are ordered by Record ID#.", nameof(query));
+        }
+
+        var select = query.Select is null || query.Select.Contains(3) ? query.Select : [.. query.Select, 3];
+        var options = (query.Options ?? new QueryOptions()) with { Skip = null };
+        var last = afterRecordId;
+        while (true)
+        {
+            var after = Filter.Fid(3).Over(last).ToString();
+            var page = await QueryAsync(
+                query with
+                {
+                    Where = string.IsNullOrWhiteSpace(query.Where) ? after : "(" + query.Where + ")AND" + after,
+                    Select = select,
+                    SortBy = [Sort.Asc(3)],
+                    Options = options,
+                },
+                cancellationToken).ConfigureAwait(false);
+
+            foreach (var record in page.Records)
+            {
+                last = record.Rid ?? throw new InvalidOperationException("Record ID# (fid 3) missing from results; include it in Select.");
+                yield return record;
+            }
+
+            // TotalRecords counts only what remains after the key.
+            if (page.Records.Count == 0 || page.Records.Count >= page.TotalRecords)
+            {
+                yield break;
+            }
+        }
+    }
+
+    /// <summary>Streams every matching record in Record ID# order, mapped to <typeparamref name="T"/>.</summary>
+    public async IAsyncEnumerable<T> QueryAllByRecordIdAsync<T>(RecordQuery query, long afterRecordId = 0, [EnumeratorCancellation] CancellationToken cancellationToken = default)
+        where T : IRecordMapped<T>, new()
+    {
+        var mapper = RecordMapper.For<T>();
+        await foreach (var record in QueryAllByRecordIdAsync(SelectMapped(query, mapper), afterRecordId, cancellationToken).ConfigureAwait(false))
+        {
+            yield return mapper.Read(record);
+        }
+    }
+
     /// <summary>Creates or updates records in batches.</summary>
     /// <remarks>
     /// Nulls are skipped unless <see cref="UpsertOptions.WriteNulls"/> is set. Built-in read-only fields

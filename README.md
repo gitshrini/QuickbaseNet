@@ -119,6 +119,21 @@ await foreach (var record in qb.Reports.RunAllAsync(tableId, reportId: "7", page
 }
 ```
 
+### Large tables and long reads
+
+With offset paging, a record deleted or edited out of the filter mid-read shifts later records back and one gets skipped. `QueryAllByRecordIdAsync` pages by Record ID# instead:
+
+```csharp
+long lastRid = 0;
+await foreach (var record in qb.Records.QueryAllByRecordIdAsync(new RecordQuery { From = tableId, Select = [6, 7] }))
+{
+    Console.WriteLine(record.GetString(6));
+    lastRid = record.Rid!.Value;
+}
+```
+
+`SortBy` and `GroupBy` must be null, and fid 3 is added to `Select`. Pass `lastRid` as `afterRecordId` to resume. A typed overload is available.
+
 ## Upserts
 
 ```csharp
