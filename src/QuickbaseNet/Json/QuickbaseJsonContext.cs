@@ -20,4 +20,6 @@ namespace QuickbaseNet.Json;
 [JsonSerializable(typeof(UpsertResponse))]
 [JsonSerializable(typeof(DeleteRequest))]
 [JsonSerializable(typeof(DeleteResponse))]
+[JsonSerializable(typeof(FileAttachment))]
+[JsonSerializable(typeof(FileVersion))]
 internal sealed partial class QuickbaseJsonContext : JsonSerializerContext;

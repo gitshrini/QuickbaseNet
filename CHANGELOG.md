@@ -7,6 +7,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Added
 
+- `qb.Files`: `DownloadAsync`, `DownloadToAsync`, `UploadAsync` and `DeleteVersionAsync`.
+- `Record.GetFile` and `FieldValue.File` for reading and writing file attachment fields.
 - `QuickbaseDotNet.AI`, a new package with Microsoft.Extensions.AI tools for any `IChatClient`. `AsAITools` gives a model allowlisted reads of apps, tables, records and reports. Upserts and deletes are opt-in and ask for approval by default.
 - An agent skill in `skills/quickbasenet` for Claude Code, GitHub Copilot and other coding agents, installable as a Claude Code plugin.
 - `llms.txt` at the repository root.

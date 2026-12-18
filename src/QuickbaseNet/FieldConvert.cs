@@ -119,6 +119,23 @@ internal static class FieldConvert
         _ => [ToString(value)!],
     };
 
+    public static FileAttachment? ToFile(JsonElement value, int fid)
+    {
+        if (IsEmpty(value))
+        {
+            return null;
+        }
+
+        if (value.ValueKind != JsonValueKind.Object)
+        {
+            throw Invalid(fid, value, "a file attachment");
+        }
+
+        // Empty fields come back as {"url":"","versions":[]}.
+        var file = value.Deserialize(Json.QuickbaseJsonContext.Default.FileAttachment);
+        return file is null || file.Versions.Count == 0 ? null : file;
+    }
+
     public static T? To<T>(JsonElement value, int fid)
     {
         // typeof(T) checks fold to constants when the JIT or AOT compiler specializes for value types.
@@ -177,6 +194,11 @@ internal static class FieldConvert
         if (typeof(T) == typeof(string[]))
         {
             return As<T>(ToStringArray(value));
+        }
+
+        if (typeof(T) == typeof(FileAttachment))
+        {
+            return As<T>(ToFile(value, fid));
         }
 
         throw new NotSupportedException(

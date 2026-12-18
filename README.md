@@ -48,7 +48,7 @@ foreach (var record in page.Records)
 }
 ```
 
-Operations are grouped by resource: `qb.Records`, `qb.Reports`, `qb.Apps`, `qb.Tables` and `qb.Fields`. Every async method takes a `CancellationToken`.
+Operations are grouped by resource: `qb.Records`, `qb.Reports`, `qb.Apps`, `qb.Tables`, `qb.Fields` and `qb.Files`. Every async method takes a `CancellationToken`.
 
 A `Record` is a read-only map of fid to `JsonElement` with the `{"value": ...}` wrapper already removed. The getters (`GetString`, `GetDecimal`, `GetInt64`, `GetBoolean`, `GetDate`, `GetDateTime` and `Get<T>`) return null for empty fields and accept numbers that Quickbase sends as strings, which formula fields often do.
 
@@ -154,6 +154,44 @@ var deleted = await qb.Records.DeleteAsync(tableId, Filter.Fid(7).Is("Cancelled"
 ```
 
 An empty where clause throws `ArgumentException` before anything is sent. If you really want to empty a table, say so with a filter like `Filter.Fid(3).Over(0)`.
+
+## File attachments
+
+Quickbase moves file contents as base64 text. `qb.Files` handles the encoding, so you work with bytes and streams. Queries return attachment metadata; `GetFile` reads it and gives you the version to download:
+
+```csharp
+var page = await qb.Records.QueryAsync(new RecordQuery { From = tableId, Select = [3, 8], Where = Filter.Fid(8).IsNotBlank() });
+
+foreach (var record in page.Records)
+{
+    if (record.GetFile(8)?.Latest is { } latest)
+    {
+        await using var file = File.Create(Path.Combine("downloads", latest.FileName));
+        await qb.Files.DownloadToAsync(tableId, record.Rid!.Value, fieldId: 8, latest.VersionNumber, file);
+    }
+}
+```
+
+`DownloadToAsync` decodes while streaming, so large files never sit in memory. `DownloadAsync` returns the bytes and file name.
+
+`UploadAsync` adds a new version to an existing record:
+
+```csharp
+await using var pdf = File.OpenRead("quote.pdf");
+var attachment = await qb.Files.UploadAsync(tableId, recordId: 12, fieldId: 8, "quote.pdf", pdf);
+Console.WriteLine($"Stored as version {attachment?.Latest?.VersionNumber}");
+```
+
+A missing record throws `QuickbaseException` rather than creating one. In bulk upserts, use `FieldValue.File`:
+
+```csharp
+await qb.Records.UpsertAsync(tableId,
+[
+    new RecordData { [6] = "Depot roof", [8] = FieldValue.File("plan.pdf", await File.ReadAllBytesAsync("plan.pdf")) },
+]);
+```
+
+Base64 adds a third to the size, so lower `BatchSize` when rows carry large files. `DeleteVersionAsync` removes one version.
 
 ## Filters
 
@@ -274,7 +312,7 @@ catch (QuickbaseException ex) when (ex.StatusCode == HttpStatusCode.BadRequest)
 
 `RetryHandler` retries 429, 502, 503 and 504. It honors `Retry-After` in either the seconds or the date form. Without that header it waits `BaseDelay * 2^(attempt - 1)`, capped at `MaxDelay`, then picks a random point in the upper half of that window so a burst of throttled clients does not retry in lockstep. Request bodies are buffered so every attempt sends the same bytes. Waits go through `TimeProvider`, which is how the tests check timing without sleeping.
 
-A POST that hit a 502 or 504 may have been processed before the gateway gave up. Upserts with a merge field are safe to repeat. Upserts that create records without one can create a duplicate on retry; set `MergeFieldId` or lower `MaxRetries` for those.
+A POST that hit a 502 or 504 may have been processed before the gateway gave up. Upserts with a merge field are safe to repeat. Upserts that create records without one can create a duplicate on retry; set `MergeFieldId` or lower `MaxRetries` for those. A repeated file upload stores another version.
 
 ## Options
 
@@ -299,7 +337,6 @@ The packages target `net10.0` and `netstandard2.0`. That covers .NET 10 and late
 
 - Field and table management endpoints (create, update, delete)
 - Temporary token exchange through `/auth/temporary`
-- File attachment upload and download
 - Formula evaluation through `/formula/run`
 - An `IAsyncEnumerable` overload for upserts that streams batches from a source you do not want in memory
 
