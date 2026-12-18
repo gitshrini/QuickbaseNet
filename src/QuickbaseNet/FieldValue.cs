@@ -23,6 +23,15 @@ public readonly struct FieldValue : IEquatable<FieldValue>
     /// <summary>Creates a date value written as <c>yyyy-MM-dd</c>.</summary>
     public static FieldValue Date(DateTime date) => new(new DateOnlyValue(date.Date));
 
+    /// <summary>Creates a file to upload to a file attachment field. Each upload adds a new version.</summary>
+    /// <remarks>The content is sent base64 encoded inside the request body, which grows it by a third.</remarks>
+    public static FieldValue File(string fileName, byte[] content)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(fileName);
+        ArgumentNullException.ThrowIfNull(content);
+        return new(new FileUpload(fileName, content));
+    }
+
     /// <summary>Creates a value from text.</summary>
     public static implicit operator FieldValue(string? value) => value is null ? Null : new(value);
 
@@ -98,6 +107,7 @@ public readonly struct FieldValue : IEquatable<FieldValue>
         double number => number.ToString("R", CultureInfo.InvariantCulture),
         bool flag => flag ? "true" : "false",
         DateOnlyValue date => date.ToString(),
+        FileUpload file => file.FileName,
         DateTimeOffset date => FormatDateTime(date),
         string[] list => string.Join(";", list),
         JsonElement json => json.ValueKind == JsonValueKind.String ? json.GetString()! : json.GetRawText(),
@@ -152,6 +162,13 @@ public readonly struct FieldValue : IEquatable<FieldValue>
             case JsonElement json:
                 json.WriteTo(writer);
                 break;
+            case FileUpload file:
+                // Quickbase needs plain base64 with no line breaks, which is what the writer produces.
+                writer.WriteStartObject();
+                writer.WriteString("fileName", file.FileName);
+                writer.WriteBase64String("data", file.Content);
+                writer.WriteEndObject();
+                break;
             default:
                 writer.WriteStringValue(ToString());
                 break;
@@ -160,6 +177,8 @@ public readonly struct FieldValue : IEquatable<FieldValue>
 
     private static string FormatDateTime(DateTimeOffset value) =>
         value.UtcDateTime.ToString("yyyy-MM-dd'T'HH:mm:ss.fff'Z'", CultureInfo.InvariantCulture);
+
+    private sealed record FileUpload(string FileName, byte[] Content);
 
     // Kept apart from DateTime so a date at midnight is never confused with a timestamp.
     private sealed record DateOnlyValue(DateTime Value)

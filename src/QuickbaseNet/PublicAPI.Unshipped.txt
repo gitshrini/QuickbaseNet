@@ -351,3 +351,45 @@ static QuickbaseNet.QuickbaseToken.User(string! value) -> QuickbaseNet.Quickbase
 static QuickbaseNet.RecordMapper.Reflection<T>() -> QuickbaseNet.RecordMapper<T>!
 static QuickbaseNet.Sort.Asc(int fid) -> QuickbaseNet.Sort!
 static QuickbaseNet.Sort.Desc(int fid) -> QuickbaseNet.Sort!
+QuickbaseNet.FileAttachment
+QuickbaseNet.FileAttachment.FileAttachment() -> void
+QuickbaseNet.FileAttachment.Latest.get -> QuickbaseNet.FileVersion?
+QuickbaseNet.FileAttachment.Url.get -> string?
+QuickbaseNet.FileAttachment.Url.init -> void
+QuickbaseNet.FileAttachment.Versions.get -> System.Collections.Generic.IReadOnlyList<QuickbaseNet.FileVersion!>!
+QuickbaseNet.FileAttachment.Versions.init -> void
+QuickbaseNet.FileCreator
+QuickbaseNet.FileCreator.Email.get -> string?
+QuickbaseNet.FileCreator.Email.init -> void
+QuickbaseNet.FileCreator.FileCreator() -> void
+QuickbaseNet.FileCreator.Id.get -> string?
+QuickbaseNet.FileCreator.Id.init -> void
+QuickbaseNet.FileCreator.Name.get -> string?
+QuickbaseNet.FileCreator.Name.init -> void
+QuickbaseNet.FileCreator.UserName.get -> string?
+QuickbaseNet.FileCreator.UserName.init -> void
+QuickbaseNet.FileDownload
+QuickbaseNet.FileDownload.Content.get -> byte[]!
+QuickbaseNet.FileDownload.Content.init -> void
+QuickbaseNet.FileDownload.FileDownload(string? FileName, byte[]! Content) -> void
+QuickbaseNet.FileDownload.FileName.get -> string?
+QuickbaseNet.FileDownload.FileName.init -> void
+QuickbaseNet.FilesClient
+QuickbaseNet.FilesClient.DeleteVersionAsync(string! tableId, long recordId, int fieldId, int versionNumber, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<QuickbaseNet.FileVersion!>!
+QuickbaseNet.FilesClient.DownloadAsync(string! tableId, long recordId, int fieldId, int versionNumber, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<QuickbaseNet.FileDownload!>!
+QuickbaseNet.FilesClient.DownloadToAsync(string! tableId, long recordId, int fieldId, int versionNumber, System.IO.Stream! destination, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<string?>!
+QuickbaseNet.FilesClient.UploadAsync(string! tableId, long recordId, int fieldId, string! fileName, byte[]! content, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<QuickbaseNet.FileAttachment?>!
+QuickbaseNet.FilesClient.UploadAsync(string! tableId, long recordId, int fieldId, string! fileName, System.IO.Stream! content, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<QuickbaseNet.FileAttachment?>!
+QuickbaseNet.FileVersion
+QuickbaseNet.FileVersion.Creator.get -> QuickbaseNet.FileCreator?
+QuickbaseNet.FileVersion.Creator.init -> void
+QuickbaseNet.FileVersion.FileName.get -> string!
+QuickbaseNet.FileVersion.FileName.init -> void
+QuickbaseNet.FileVersion.FileVersion() -> void
+QuickbaseNet.FileVersion.Uploaded.get -> System.DateTimeOffset?
+QuickbaseNet.FileVersion.Uploaded.init -> void
+QuickbaseNet.FileVersion.VersionNumber.get -> int
+QuickbaseNet.FileVersion.VersionNumber.init -> void
+QuickbaseNet.QuickbaseClient.Files.get -> QuickbaseNet.FilesClient!
+QuickbaseNet.Record.GetFile(int fid) -> QuickbaseNet.FileAttachment?
+static QuickbaseNet.FieldValue.File(string! fileName, byte[]! content) -> QuickbaseNet.FieldValue

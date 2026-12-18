@@ -48,7 +48,7 @@ foreach (var record in page.Records)
 }
 ```
 
-Operations are grouped by resource: `qb.Records`, `qb.Reports`, `qb.Apps`, `qb.Tables` and `qb.Fields`. Every async method takes a `CancellationToken`.
+Operations are grouped by resource: `qb.Records`, `qb.Reports`, `qb.Apps`, `qb.Tables`, `qb.Fields` and `qb.Files`. Every async method takes a `CancellationToken`.
 
 A `Record` is a read-only map of fid to `JsonElement` with the `{"value": ...}` wrapper already removed. The getters (`GetString`, `GetDecimal`, `GetInt64`, `GetBoolean`, `GetDate`, `GetDateTime` and `Get<T>`) return null for empty fields and accept numbers that Quickbase sends as strings, which formula fields often do.
 
@@ -154,6 +154,46 @@ var deleted = await qb.Records.DeleteAsync(tableId, Filter.Fid(7).Is("Cancelled"
 ```
 
 An empty where clause throws `ArgumentException` before anything is sent. If you really want to empty a table, say so with a filter like `Filter.Fid(3).Over(0)`.
+
+## File attachments
+
+Quickbase sends and receives file contents as base64 text. `qb.Files` encodes and decodes for you, so you only deal with bytes and streams.
+
+Queries return the attachment's metadata, not its contents. `GetFile` reads it, and the version number tells the download which file to fetch:
+
+```csharp
+var page = await qb.Records.QueryAsync(new RecordQuery { From = tableId, Select = [3, 8], Where = Filter.Fid(8).IsNotBlank() });
+
+foreach (var record in page.Records)
+{
+    if (record.GetFile(8)?.Latest is { } latest)
+    {
+        await using var file = File.Create(Path.Combine("downloads", latest.FileName));
+        await qb.Files.DownloadToAsync(tableId, record.Rid!.Value, fieldId: 8, latest.VersionNumber, file);
+    }
+}
+```
+
+`DownloadToAsync` decodes the response as it arrives, so memory use stays flat for large files. `DownloadAsync` returns the bytes and the file name from the `Content-Disposition` header when you want the whole file in memory.
+
+Upload to an existing record with `UploadAsync`. Each upload adds a new version and keeps the old ones:
+
+```csharp
+await using var pdf = File.OpenRead("quote.pdf");
+var attachment = await qb.Files.UploadAsync(tableId, recordId: 12, fieldId: 8, "quote.pdf", pdf);
+Console.WriteLine($"Stored as version {attachment?.Latest?.VersionNumber}");
+```
+
+The upload merges on Record ID#, so a record that does not exist throws `QuickbaseException` instead of creating a new one. To attach files while creating or updating records in bulk, put `FieldValue.File` in the upsert:
+
+```csharp
+await qb.Records.UpsertAsync(tableId,
+[
+    new RecordData { [6] = "Depot roof", [8] = FieldValue.File("plan.pdf", await File.ReadAllBytesAsync("plan.pdf")) },
+]);
+```
+
+Base64 makes a file a third larger on the wire and the whole upsert travels in one request body, so lower `BatchSize` when rows carry large files. `DeleteVersionAsync` removes a single version.
 
 ## Filters
 
@@ -274,7 +314,7 @@ catch (QuickbaseException ex) when (ex.StatusCode == HttpStatusCode.BadRequest)
 
 `RetryHandler` retries 429, 502, 503 and 504. It honors `Retry-After` in either the seconds or the date form. Without that header it waits `BaseDelay * 2^(attempt - 1)`, capped at `MaxDelay`, then picks a random point in the upper half of that window so a burst of throttled clients does not retry in lockstep. Request bodies are buffered so every attempt sends the same bytes. Waits go through `TimeProvider`, which is how the tests check timing without sleeping.
 
-A POST that hit a 502 or 504 may have been processed before the gateway gave up. Upserts with a merge field are safe to repeat. Upserts that create records without one can create a duplicate on retry; set `MergeFieldId` or lower `MaxRetries` for those.
+A POST that hit a 502 or 504 may have been processed before the gateway gave up. Upserts with a merge field are safe to repeat. Upserts that create records without one can create a duplicate on retry; set `MergeFieldId` or lower `MaxRetries` for those. File uploads merge on Record ID#, but a repeated upload stores the file again as a new version.
 
 ## Options
 
@@ -299,7 +339,6 @@ The packages target `net10.0` and `netstandard2.0`. That covers .NET 10 and late
 
 - Field and table management endpoints (create, update, delete)
 - Temporary token exchange through `/auth/temporary`
-- File attachment upload and download
 - Formula evaluation through `/formula/run`
 - An `IAsyncEnumerable` overload for upserts that streams batches from a source you do not want in memory
 

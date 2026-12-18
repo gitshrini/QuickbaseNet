@@ -43,6 +43,7 @@ public sealed class QuickbaseClient
         Apps = new AppsClient(api);
         Tables = new TablesClient(api);
         Fields = new FieldsClient(api);
+        Files = new FilesClient(api, Records);
     }
 
     /// <summary>Record operations.</summary>
@@ -59,6 +60,9 @@ public sealed class QuickbaseClient
 
     /// <summary>Field operations.</summary>
     public FieldsClient Fields { get; }
+
+    /// <summary>File attachment operations.</summary>
+    public FilesClient Files { get; }
 
     private static void Validate(QuickbaseOptions options)
     {

@@ -42,7 +42,7 @@ var qb = new QuickbaseClient(new QuickbaseOptions { Realm = "acme", UserToken = 
 
 Never put a real token in source or in `appsettings.json` under source control. Read it from user secrets, an environment variable or a vault. `TokenSource` takes an async callback for vaults and is called before each request, so cache inside it.
 
-Operations hang off the client by resource: `qb.Records`, `qb.Reports`, `qb.Apps`, `qb.Tables` and `qb.Fields`. Every async method takes a `CancellationToken`; pass it through.
+Operations hang off the client by resource: `qb.Records`, `qb.Reports`, `qb.Apps`, `qb.Tables`, `qb.Fields` and `qb.Files`. Every async method takes a `CancellationToken`; pass it through.
 
 ## Field IDs, not labels
 

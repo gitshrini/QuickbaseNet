@@ -44,6 +44,14 @@ internal static class ArgumentPolyfills
             }
         }
 
+        public static void ThrowIfNegativeOrZero(long value, [CallerArgumentExpression(nameof(value))] string? paramName = null)
+        {
+            if (value <= 0)
+            {
+                throw new ArgumentOutOfRangeException(paramName, value, "The value must be greater than zero.");
+            }
+        }
+
         public static void ThrowIfNegative(int value, [CallerArgumentExpression(nameof(value))] string? paramName = null)
         {
             if (value < 0)

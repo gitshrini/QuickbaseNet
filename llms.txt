@@ -5,7 +5,7 @@
 Key facts for generating code:
 
 - Create the client with `new QuickbaseClient(new QuickbaseOptions { Realm = "acme", UserToken = token })` or register it with `services.AddQuickbase(configuration.GetSection("Quickbase"))`.
-- Operations are grouped as `qb.Records`, `qb.Reports`, `qb.Apps`, `qb.Tables` and `qb.Fields`. Every async method takes a `CancellationToken`.
+- Operations are grouped as `qb.Records`, `qb.Reports`, `qb.Apps`, `qb.Tables`, `qb.Fields` and `qb.Files`. Every async method takes a `CancellationToken`.
 - Fields are addressed by numeric field ID (fid). Fid 3 is Record ID# and fid 2 is Date Modified in every table.
 - Use `QueryAllAsync` to read all records. Do not hand-write skip/top loops, because Quickbase can return short pages.
 - Build where clauses with `Filter.Fid(7).Is("Open")` instead of string concatenation.

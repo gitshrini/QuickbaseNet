@@ -46,7 +46,7 @@ public sealed class Record : IReadOnlyDictionary<int, JsonElement>
     public JsonElement this[int key] => _values[key];
 
     /// <summary>Reads a field as <typeparamref name="T"/>.</summary>
-    /// <remarks>Supports strings, numeric types, booleans, dates, <see cref="JsonElement"/> and their nullable forms.</remarks>
+    /// <remarks>Supports strings, numeric types, booleans, dates, <see cref="FileAttachment"/>, <see cref="JsonElement"/> and their nullable forms.</remarks>
     /// <exception cref="NotSupportedException">The type is not one of the supported types. Use the overload that takes a <see cref="JsonTypeInfo{T}"/>.</exception>
     public T? Get<T>(int fid) => _values.TryGetValue(fid, out var value) ? FieldConvert.To<T>(value, fid) : default;
 
@@ -76,6 +76,10 @@ public sealed class Record : IReadOnlyDictionary<int, JsonElement>
 
     /// <summary>Reads a date/time field.</summary>
     public DateTimeOffset? GetDateTime(int fid) => _values.TryGetValue(fid, out var value) ? FieldConvert.ToDateTime(value, fid) : null;
+
+    /// <summary>Reads a file attachment field.</summary>
+    /// <remarks>Null when the field is missing or holds no file. Pass a version number to <see cref="FilesClient.DownloadAsync"/> to get the contents.</remarks>
+    public FileAttachment? GetFile(int fid) => _values.TryGetValue(fid, out var value) ? FieldConvert.ToFile(value, fid) : null;
 
     /// <inheritdoc />
     public bool ContainsKey(int key) => _values.ContainsKey(key);

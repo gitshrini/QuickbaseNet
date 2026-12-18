@@ -50,13 +50,44 @@ internal sealed class ApiConnection
         return content;
     }
 
-    public async Task<T> SendAsync<T>(
+    public Task<T> SendAsync<T>(
         string operation,
         string? tableId,
         HttpMethod method,
         string path,
         HttpContent? content,
         JsonTypeInfo<T> responseType,
+        CancellationToken cancellationToken)
+        => SendAsync(
+            operation,
+            tableId,
+            method,
+            path,
+            content,
+            async (response, ct) =>
+            {
+#if NET
+                var stream = await response.Content.ReadAsStreamAsync(ct).ConfigureAwait(false);
+#else
+                var stream = await response.Content.ReadAsStreamAsync().ConfigureAwait(false);
+#endif
+                using (stream)
+                {
+                    return await JsonSerializer.DeserializeAsync(stream, responseType, ct).ConfigureAwait(false)
+                        ?? throw new QuickbaseException($"Quickbase returned an empty body for {operation}.");
+                }
+            },
+            cancellationToken);
+
+    // Sends a request with auth, telemetry and error mapping, then hands a successful response to readBody.
+    // The response stays open until readBody completes, so it can stream the body.
+    public async Task<T> SendAsync<T>(
+        string operation,
+        string? tableId,
+        HttpMethod method,
+        string path,
+        HttpContent? content,
+        Func<HttpResponseMessage, CancellationToken, Task<T>> readBody,
         CancellationToken cancellationToken)
     {
         using var activity = QuickbaseTelemetry.Source.StartActivity("Quickbase " + operation, ActivityKind.Client);
@@ -100,17 +131,7 @@ internal sealed class ApiConnection
             }
 
             Log.RequestCompleted(Logger, operation, status, elapsed.TotalMilliseconds);
-
-#if NET
-            var stream = await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
-#else
-            var stream = await response.Content.ReadAsStreamAsync().ConfigureAwait(false);
-#endif
-            using (stream)
-            {
-                return await JsonSerializer.DeserializeAsync(stream, responseType, cancellationToken).ConfigureAwait(false)
-                    ?? throw new QuickbaseException($"Quickbase returned an empty body for {operation}.");
-            }
+            return await readBody(response, cancellationToken).ConfigureAwait(false);
         }
     }
 
