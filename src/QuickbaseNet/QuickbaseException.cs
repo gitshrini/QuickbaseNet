@@ -5,7 +5,7 @@ using QuickbaseNet.Json;
 namespace QuickbaseNet;
 
 /// <summary>Thrown when Quickbase answers with an error status code.</summary>
-public sealed class QuickbaseException : Exception
+public class QuickbaseException : Exception
 {
     /// <summary>Creates an exception with a default message.</summary>
     public QuickbaseException()
@@ -33,6 +33,17 @@ public sealed class QuickbaseException : Exception
         Description = description;
         ResponseBody = responseBody;
         RequestId = requestId;
+    }
+
+    // Lets a derived exception carry the response details of the failure it wraps.
+    private protected QuickbaseException(string message, Exception innerException, QuickbaseException? response)
+        : base(message, innerException)
+    {
+        StatusCode = response?.StatusCode;
+        QuickbaseMessage = response?.QuickbaseMessage;
+        Description = response?.Description;
+        ResponseBody = response?.ResponseBody;
+        RequestId = response?.RequestId;
     }
 
     /// <summary>HTTP status code of the response.</summary>

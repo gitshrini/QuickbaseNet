@@ -23,6 +23,12 @@ internal sealed class FakeHandler : HttpMessageHandler
 
     public FakeHandler RespondJson(string body) => Respond(HttpStatusCode.OK, body);
 
+    public FakeHandler Throw(Exception exception)
+    {
+        _responses.Enqueue(_ => throw exception);
+        return this;
+    }
+
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
         var body = request.Content is null ? null : await request.Content.ReadAsStringAsync(cancellationToken);

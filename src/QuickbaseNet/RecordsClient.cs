@@ -160,18 +160,54 @@ public sealed class RecordsClient
             FieldsToReturn = options.FieldsToReturn,
         };
 
-        var response = await _api.SendAsync(
-            "records.upsert",
-            tableId,
-            HttpMethod.Post,
-            "records",
-            ApiConnection.Json(request, QuickbaseJsonContext.Default.UpsertRequest),
-            QuickbaseJsonContext.Default.UpsertResponse,
-            cancellationToken).ConfigureAwait(false);
+        UpsertResponse response;
+        try
+        {
+            response = await _api.SendAsync(
+                "records.upsert",
+                tableId,
+                HttpMethod.Post,
+                "records",
+                ApiConnection.Json(request, QuickbaseJsonContext.Default.UpsertRequest),
+                QuickbaseJsonContext.Default.UpsertResponse,
+                cancellationToken,
+                IsReplaySafe(batch, options)).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is QuickbaseException or HttpRequestException || (ex is TaskCanceledException && !cancellationToken.IsCancellationRequested))
+        {
+            // Without this the caller would lose which records the earlier batches created, and a blind
+            // retry of the whole input would create them again.
+            throw new UpsertException(ex, result.ToResult(), result.RowsSent, batch.Count);
+        }
 
         var metadata = response.Metadata;
         Log.BatchUpserted(_api.Logger, result.RowsSent, metadata.CreatedRecordIds.Count, metadata.UpdatedRecordIds.Count, metadata.UnchangedRecordIds.Count, metadata.LineErrors?.Count ?? 0);
         result.Add(response, batch.Count);
+    }
+
+    // A repeat of the batch is harmless when every row is matched to an existing or merge-keyed record.
+    // Rows that create records with no merge field, and file values, which add a version on every write,
+    // would be saved twice if a request that Quickbase did process were sent again.
+    private static bool IsReplaySafe(List<RecordData> batch, UpsertOptions options)
+    {
+        var mergesOnOtherField = options.MergeFieldId is { } merge && merge != 3;
+        foreach (var row in batch)
+        {
+            if (!mergesOnOtherField && !row.Contains(3))
+            {
+                return false;
+            }
+
+            foreach (var field in row)
+            {
+                if (field.Value.IsFile)
+                {
+                    return false;
+                }
+            }
+        }
+
+        return true;
     }
 
     private static RecordData PrepareRow(RecordData source, UpsertOptions options)
