@@ -147,6 +147,28 @@ What the client does for you:
 - Record ID# (fid 3) is only sent when it is the merge field, either because `MergeFieldId` is 3 or because no merge field is set and the table's key field applies.
 - Dates are written as `yyyy-MM-dd` and date/times as ISO 8601 in UTC.
 
+### When a batch fails
+
+A failed batch throws `UpsertException`, a `QuickbaseException` that also says what was saved and where to resume:
+
+```csharp
+var rows = projects.Select(p => new RecordData { [6] = p.Name, [7] = p.Status }).ToList();
+try
+{
+    await qb.Records.UpsertAsync(tableId, rows, new UpsertOptions { MergeFieldId = 6 });
+}
+catch (UpsertException ex)
+{
+    Console.WriteLine($"{ex.Completed.CreatedRecordIds.Count} records saved before rows {ex.FailedRowIndex + 1}-{ex.FailedRowIndex + ex.FailedRowCount} failed");
+    if (!ex.OutcomeUnknown)
+    {
+        await qb.Records.UpsertAsync(tableId, rows.Skip(ex.FailedRowIndex), new UpsertOptions { MergeFieldId = 6 });
+    }
+}
+```
+
+`OutcomeUnknown` is true after a dropped connection or a 502, 503 or 504, when the failed batch may have been saved. Resending it then is safe only with a merge field. Connection failures and timeouts are wrapped too; cancellation is not.
+
 ## Deletes
 
 ```csharp
@@ -312,7 +334,7 @@ catch (QuickbaseException ex) when (ex.StatusCode == HttpStatusCode.BadRequest)
 
 `RetryHandler` retries 429, 502, 503 and 504. It honors `Retry-After` in either the seconds or the date form. Without that header it waits `BaseDelay * 2^(attempt - 1)`, capped at `MaxDelay`, then picks a random point in the upper half of that window so a burst of throttled clients does not retry in lockstep. Request bodies are buffered so every attempt sends the same bytes. Waits go through `TimeProvider`, which is how the tests check timing without sleeping.
 
-A POST that hit a 502 or 504 may have been processed before the gateway gave up. Upserts with a merge field are safe to repeat. Upserts that create records without one can create a duplicate on retry; set `MergeFieldId` or lower `MaxRetries` for those. A repeated file upload stores another version.
+A 502, 503 or 504 doesn't prove Quickbase dropped the request, so writes that could save twice (creates without a merge field, file uploads) are retried on 429 only. Everything else retries as above. A custom retry pipeline in place of `RetryHandler` doesn't get this.
 
 ## Options
 

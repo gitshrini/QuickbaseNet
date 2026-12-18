@@ -160,18 +160,50 @@ public sealed class RecordsClient
             FieldsToReturn = options.FieldsToReturn,
         };
 
-        var response = await _api.SendAsync(
-            "records.upsert",
-            tableId,
-            HttpMethod.Post,
-            "records",
-            ApiConnection.Json(request, QuickbaseJsonContext.Default.UpsertRequest),
-            QuickbaseJsonContext.Default.UpsertResponse,
-            cancellationToken).ConfigureAwait(false);
+        UpsertResponse response;
+        try
+        {
+            response = await _api.SendAsync(
+                "records.upsert",
+                tableId,
+                HttpMethod.Post,
+                "records",
+                ApiConnection.Json(request, QuickbaseJsonContext.Default.UpsertRequest),
+                QuickbaseJsonContext.Default.UpsertResponse,
+                cancellationToken,
+                IsReplaySafe(batch, options)).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is QuickbaseException or HttpRequestException || (ex is TaskCanceledException && !cancellationToken.IsCancellationRequested))
+        {
+            throw new UpsertException(ex, result.ToResult(), result.RowsSent, batch.Count);
+        }
 
         var metadata = response.Metadata;
         Log.BatchUpserted(_api.Logger, result.RowsSent, metadata.CreatedRecordIds.Count, metadata.UpdatedRecordIds.Count, metadata.UnchangedRecordIds.Count, metadata.LineErrors?.Count ?? 0);
         result.Add(response, batch.Count);
+    }
+
+    // Safe to resend only if no row creates a record without a merge field and no row writes a file.
+    private static bool IsReplaySafe(List<RecordData> batch, UpsertOptions options)
+    {
+        var mergesOnOtherField = options.MergeFieldId is { } merge && merge != 3;
+        foreach (var row in batch)
+        {
+            if (!mergesOnOtherField && !row.Contains(3))
+            {
+                return false;
+            }
+
+            foreach (var field in row)
+            {
+                if (field.Value.IsFile)
+                {
+                    return false;
+                }
+            }
+        }
+
+        return true;
     }
 
     private static RecordData PrepareRow(RecordData source, UpsertOptions options)

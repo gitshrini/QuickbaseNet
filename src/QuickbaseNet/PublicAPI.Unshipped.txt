@@ -393,3 +393,8 @@ QuickbaseNet.FileVersion.VersionNumber.init -> void
 QuickbaseNet.QuickbaseClient.Files.get -> QuickbaseNet.FilesClient!
 QuickbaseNet.Record.GetFile(int fid) -> QuickbaseNet.FileAttachment?
 static QuickbaseNet.FieldValue.File(string! fileName, byte[]! content) -> QuickbaseNet.FieldValue
+QuickbaseNet.UpsertException
+QuickbaseNet.UpsertException.Completed.get -> QuickbaseNet.UpsertResult!
+QuickbaseNet.UpsertException.FailedRowCount.get -> int
+QuickbaseNet.UpsertException.FailedRowIndex.get -> int
+QuickbaseNet.UpsertException.OutcomeUnknown.get -> bool

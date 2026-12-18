@@ -57,7 +57,8 @@ internal sealed class ApiConnection
         string path,
         HttpContent? content,
         JsonTypeInfo<T> responseType,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        bool replaySafe = true)
         => SendAsync(
             operation,
             tableId,
@@ -77,7 +78,8 @@ internal sealed class ApiConnection
                         ?? throw new QuickbaseException($"Quickbase returned an empty body for {operation}.");
                 }
             },
-            cancellationToken);
+            cancellationToken,
+            replaySafe);
 
     // readBody runs before the response is disposed, so it can stream.
     public async Task<T> SendAsync<T>(
@@ -87,7 +89,8 @@ internal sealed class ApiConnection
         string path,
         HttpContent? content,
         Func<HttpResponseMessage, CancellationToken, Task<T>> readBody,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        bool replaySafe = true)
     {
         using var activity = QuickbaseTelemetry.Source.StartActivity("Quickbase " + operation, ActivityKind.Client);
         activity?.SetTag("quickbase.realm", Realm);
@@ -98,6 +101,11 @@ internal sealed class ApiConnection
         }
 
         using var request = new HttpRequestMessage(method, new Uri(_baseAddress, path)) { Content = content };
+        if (!replaySafe)
+        {
+            RetryHandler.MarkNotReplaySafe(request);
+        }
+
         request.Headers.TryAddWithoutValidation("QB-Realm-Hostname", Realm);
         request.Headers.TryAddWithoutValidation("User-Agent", _userAgent);
         request.Headers.TryAddWithoutValidation("Authorization", await GetAuthorizationAsync(cancellationToken).ConfigureAwait(false));

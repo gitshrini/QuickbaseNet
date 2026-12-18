@@ -9,9 +9,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 - `qb.Files`: `DownloadAsync`, `DownloadToAsync`, `UploadAsync` and `DeleteVersionAsync`.
 - `Record.GetFile` and `FieldValue.File` for reading and writing file attachment fields.
+- `UpsertException` reports what earlier batches saved and where to resume when a batch fails.
 - `QuickbaseDotNet.AI`, a new package with Microsoft.Extensions.AI tools for any `IChatClient`. `AsAITools` gives a model allowlisted reads of apps, tables, records and reports. Upserts and deletes are opt-in and ask for approval by default.
 - An agent skill in `skills/quickbasenet` for Claude Code, GitHub Copilot and other coding agents, installable as a Claude Code plugin.
 - `llms.txt` at the repository root.
+
+### Changed
+
+- `RetryHandler` retries creates without a merge field and file writes on 429 only, since they could be saved twice after a 502, 503 or 504.
+- Connection failures and timeouts in `UpsertAsync` are wrapped in `UpsertException`.
+- `QuickbaseException` is no longer sealed.
 
 ### Fixed
 

@@ -6,7 +6,10 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace QuickbaseNet;
 
 /// <summary>Retries throttled and gateway failures, honoring Retry-After and falling back to exponential backoff with jitter.</summary>
-/// <remarks>Retries 429, 502, 503 and 504. Add it to any <see cref="HttpClient"/> pipeline that talks to Quickbase.</remarks>
+/// <remarks>
+/// Retries 429, 502, 503 and 504. Writes that could be saved twice, such as creates without a merge field, are
+/// retried on 429 only. Add it to any <see cref="HttpClient"/> pipeline that talks to Quickbase.
+/// </remarks>
 public sealed class RetryHandler : DelegatingHandler
 {
 #if !NET
@@ -49,10 +52,11 @@ public sealed class RetryHandler : DelegatingHandler
 #endif
         }
 
+        var replaySafe = IsReplaySafe(request);
         for (var attempt = 1; ; attempt++)
         {
             var response = await base.SendAsync(request, cancellationToken).ConfigureAwait(false);
-            if (attempt > _options.MaxRetries || !IsTransient(response.StatusCode))
+            if (attempt > _options.MaxRetries || !ShouldRetry(response.StatusCode, replaySafe))
             {
                 return response;
             }
@@ -88,7 +92,33 @@ public sealed class RetryHandler : DelegatingHandler
         return TimeSpan.FromTicks((long)((ceiling / 2) + (ceiling / 2 * Jitter())));
     }
 
-    private static bool IsTransient(HttpStatusCode status) => (int)status is 429 or 502 or 503 or 504;
+#if NET
+    private static readonly HttpRequestOptionsKey<bool> s_replaySafeKey = new(ReplaySafeKey);
+#endif
+
+    internal const string ReplaySafeKey = "QuickbaseNet.ReplaySafe";
+
+    // A gateway error doesn't prove the request wasn't processed; a 429 does.
+    internal static void MarkNotReplaySafe(HttpRequestMessage request)
+    {
+#if NET
+        request.Options.Set(s_replaySafeKey, false);
+#else
+        request.Properties[ReplaySafeKey] = false;
+#endif
+    }
+
+    internal static bool IsReplaySafe(HttpRequestMessage request)
+    {
+#if NET
+        return !request.Options.TryGetValue(s_replaySafeKey, out var safe) || safe;
+#else
+        return !request.Properties.TryGetValue(ReplaySafeKey, out var safe) || safe is not false;
+#endif
+    }
+
+    private static bool ShouldRetry(HttpStatusCode status, bool replaySafe) =>
+        replaySafe ? (int)status is 429 or 502 or 503 or 504 : (int)status == 429;
 
     private static TimeSpan Min(TimeSpan a, TimeSpan b) => a < b ? a : b;
 

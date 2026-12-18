@@ -20,6 +20,8 @@ public readonly struct FieldValue : IEquatable<FieldValue>
     /// <summary>Whether the value is null.</summary>
     public bool IsNull => _value is null;
 
+    internal bool IsFile => _value is FileUpload;
+
     /// <summary>Creates a date value written as <c>yyyy-MM-dd</c>.</summary>
     public static FieldValue Date(DateTime date) => new(new DateOnlyValue(date.Date));
 
