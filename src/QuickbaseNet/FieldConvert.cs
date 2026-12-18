@@ -131,7 +131,7 @@ internal static class FieldConvert
             throw Invalid(fid, value, "a file attachment");
         }
 
-        // An empty attachment field comes back as {"url":"","versions":[]}.
+        // Empty fields come back as {"url":"","versions":[]}.
         var file = value.Deserialize(Json.QuickbaseJsonContext.Default.FileAttachment);
         return file is null || file.Versions.Count == 0 ? null : file;
     }

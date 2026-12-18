@@ -4,11 +4,9 @@ using QuickbaseNet.Json;
 
 namespace QuickbaseNet;
 
-// One upsert request under construction. Rows are serialized once, when they are added, so the batch knows its
-// exact size before it is sent and the body is assembled from those bytes without serializing again.
+// Rows are serialized once as they are added, which gives the exact request size up front.
 internal sealed class UpsertBatch
 {
-    // Room for {"to":...,"data":[],"mergeFieldId":...,"fieldsToReturn":[...]} around the rows.
     private const int EnvelopeBytes = 1024;
 
     private static readonly MediaTypeHeaderValue s_json = new("application/json") { CharSet = "utf-8" };
@@ -31,7 +29,6 @@ internal sealed class UpsertBatch
 
     public int Count => Rows.Count;
 
-    // A comma separates each row from the one before it.
     public bool Fits(byte[] json) => _bytes + json.Length + (Count > 0 ? 1 : 0) <= Options.MaxRequestBytes;
 
     public void Add(RecordData row, byte[] json)
@@ -80,7 +77,6 @@ internal sealed class UpsertBatch
     }
 }
 
-// Serializes rows one at a time with a reused buffer.
 internal sealed class RowSerializer : IDisposable
 {
     private static readonly RecordDataJsonConverter s_converter = new();

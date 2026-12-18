@@ -75,7 +75,7 @@ public sealed class FileTests
         var content = new byte[300_001];
         new Random(42).NextBytes(content);
 
-        // Line breaks every 76 characters, as MIME encoders write them, so groups of four straddle reads.
+        // MIME line breaks make four-character groups straddle reads.
         var encoded = Convert.ToBase64String(content, Base64FormattingOptions.InsertLineBreaks);
         var handler = new FakeHandler().Respond(HttpStatusCode.OK, encoded, WithFileName("scan.tif"));
         var qb = TestClient.Create(handler);

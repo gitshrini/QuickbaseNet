@@ -170,13 +170,11 @@ public sealed class RecordsClient
     {
         var error = new QuickbaseException(string.Format(
             System.Globalization.CultureInfo.InvariantCulture,
-            "Row {0} is {1:N0} bytes as JSON, which does not fit in a request of at most {2:N0} bytes. Quickbase rejects requests over 25 MB; a file attachment over {3:N0} bytes cannot be uploaded through the REST API.",
+            "Row {0} is {1:N0} bytes, over MaxRequestBytes ({2:N0}).",
             result.RowsSent + 1,
             bytes,
-            options.MaxRequestBytes,
-            FilesClient.MaxFileSize));
+            options.MaxRequestBytes));
 
-        // Nothing of this row was sent, so resending from it is safe once the row is fixed.
         return new UpsertException(error, result.ToResult(), result.RowsSent, 1, outcomeUnknown: false);
     }
 
@@ -197,8 +195,6 @@ public sealed class RecordsClient
         }
         catch (Exception ex) when (ex is QuickbaseException or HttpRequestException || (ex is TaskCanceledException && !cancellationToken.IsCancellationRequested))
         {
-            // Without this the caller would lose which records the earlier batches created, and a blind
-            // retry of the whole input would create them again.
             throw new UpsertException(ex, result.ToResult(), result.RowsSent, batch.Count);
         }
 
@@ -207,9 +203,7 @@ public sealed class RecordsClient
         result.Add(response, batch.Count);
     }
 
-    // A repeat of the batch is harmless when every row is matched to an existing or merge-keyed record.
-    // Rows that create records with no merge field, and file values, which add a version on every write,
-    // would be saved twice if a request that Quickbase did process were sent again.
+    // Safe to resend only if no row creates a record without a merge field and no row writes a file.
     private static bool IsReplaySafe(List<RecordData> batch, UpsertOptions options)
     {
         var mergesOnOtherField = options.MergeFieldId is { } merge && merge != 3;
