@@ -19,13 +19,13 @@ namespace QuickbaseNet;
 /// </remarks>
 public sealed class UpsertException : QuickbaseException
 {
-    internal UpsertException(Exception innerException, UpsertResult completed, int failedRowIndex, int failedRowCount)
+    internal UpsertException(Exception innerException, UpsertResult completed, int failedRowIndex, int failedRowCount, bool? outcomeUnknown = null)
         : base(FormatMessage(innerException, failedRowIndex, failedRowCount), innerException, innerException as QuickbaseException)
     {
         Completed = completed;
         FailedRowIndex = failedRowIndex;
         FailedRowCount = failedRowCount;
-        OutcomeUnknown = IsOutcomeUnknown(innerException);
+        OutcomeUnknown = outcomeUnknown ?? IsOutcomeUnknown(innerException);
     }
 
     /// <summary>Results of the batches that were saved before the failure.</summary>
@@ -48,7 +48,7 @@ public sealed class UpsertException : QuickbaseException
     private static string FormatMessage(Exception error, int index, int count) =>
         string.Format(
             CultureInfo.InvariantCulture,
-            "Upsert failed at rows {0} to {1} of the input; earlier batches were saved. {2}",
+            count == 1 ? "Upsert failed at row {0} of the input; earlier batches were saved. {2}" : "Upsert failed at rows {0} to {1} of the input; earlier batches were saved. {2}",
             index + 1,
             index + count,
             error.Message);

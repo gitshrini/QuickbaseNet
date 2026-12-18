@@ -140,7 +140,7 @@ Typed objects work too: `await qb.Records.UpsertAsync(tableId, projects)`.
 
 What the client does for you:
 
-- Records go out in batches of `BatchSize` (1,000 by default) and the results are merged.
+- Records go out in batches of up to `BatchSize` (1,000 by default) and the results are merged. A batch is also sent early when the next row would take the request over `MaxRequestBytes` (24,000,000 by default), because Quickbase rejects upserts over 25 MB. Wide rows and file attachments split themselves without tuning.
 - `LineErrors` row numbers point into the list you passed in. Quickbase numbers them per request, so without renumbering an error in the third batch would claim to be row 2.
 - Null values are skipped so a partly filled object never blanks out fields. Set `WriteNulls = true` to clear fields on purpose.
 - Fids 1, 2, 4 and 5 (Date Created, Date Modified, Record Owner, Last Modified By) are never sent.
@@ -216,7 +216,7 @@ await qb.Records.UpsertAsync(tableId,
 ]);
 ```
 
-Base64 makes a file a third larger on the wire and the whole upsert travels in one request body, so lower `BatchSize` when rows carry large files. `DeleteVersionAsync` removes a single version.
+Quickbase takes a file only inside an upsert body, which is capped at 25 MB, and the REST API has no chunked upload. Base64 makes a file a third larger, so `FilesClient.MaxFileSize` (17 MiB) is the largest file that fits. `UploadAsync` refuses a bigger file before sending anything, and a stream that cannot report its length is read only until it passes the limit. In bulk upserts, rows with files get their own smaller batches automatically, and a single row that cannot fit throws `UpsertException` after the rows before it are saved. `DeleteVersionAsync` removes a single version.
 
 ## Filters
 
@@ -335,9 +335,13 @@ catch (QuickbaseException ex) when (ex.StatusCode == HttpStatusCode.BadRequest)
 
 ## Retries
 
-`RetryHandler` retries 429, 502, 503 and 504. It honors `Retry-After` in either the seconds or the date form. Without that header it waits `BaseDelay * 2^(attempt - 1)`, capped at `MaxDelay`, then picks a random point in the upper half of that window so a burst of throttled clients does not retry in lockstep. Request bodies are buffered so every attempt sends the same bytes. Waits go through `TimeProvider`, which is how the tests check timing without sleeping.
+`RetryHandler` retries 429, 502, 503 and 504. It honors `Retry-After` in either the seconds or the date form. Without that header it waits `BaseDelay * 2^(attempt - 1)`, capped at `MaxDelay`, then picks a random point in the upper half of that window so a burst of throttled clients does not retry in lockstep. Request bodies are buffered so every attempt sends the same bytes. A connection that drops before any response arrives is retried with the same backoff, for requests that are safe to repeat. Waits go through `TimeProvider`, which is how the tests check timing without sleeping.
 
 A POST that hit a 502, 503 or 504 may have been processed before the gateway gave up, so the client only repeats writes that are safe to repeat. Upserts with a merge field, and updates where every row has Record ID#, are retried like any other request. Upserts that would create records without a merge field, and anything that writes a file (each write adds a version), are retried on 429 only, which Quickbase sends before doing any work. If you replace `RetryHandler` with your own pipeline, it does not see this distinction.
+
+## Rate limits
+
+Quickbase allows 100 requests per 10 seconds per user token and answers 429 past that. The client paces itself to `MaxRequestsPerTenSeconds`, counted across every `QuickbaseClient` in the process that uses the same realm and token, so parallel jobs wait their turn instead of collecting 429s. Lower it when other processes or integrations use the same token, since the client cannot see their requests. A 429 that still gets through is retried as above.
 
 ## Options
 
@@ -350,6 +354,7 @@ A POST that hit a 502, 503 or 504 may have been processed before the gateway gav
 | `UserAgent` | | Your app's product token, sent before `QuickbaseNet/{version}` |
 | `BaseAddress` | `https://api.quickbase.com/v1/` | Change only for a proxy |
 | `Timeout` | 100 s | Applies when the client creates its own `HttpClient` or comes from DI |
+| `MaxRequestsPerTenSeconds` | 100 | Client-side pacing, shared by every client in the process with the same realm and token. Zero turns it off |
 | `Retry.MaxRetries` | 3 | Zero turns retries off |
 | `Retry.BaseDelay` | 1 s | First backoff step |
 | `Retry.MaxDelay` | 30 s | Cap for backoff and for `Retry-After` |

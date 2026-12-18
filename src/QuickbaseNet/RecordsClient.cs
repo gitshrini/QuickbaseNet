@@ -80,22 +80,38 @@ public sealed class RecordsClient
         ArgumentNullException.ThrowIfNull(records);
         options ??= UpsertOptions.Default;
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(options.BatchSize, nameof(options));
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(options.MaxRequestBytes, nameof(options));
 
         var result = new UpsertAccumulator();
-        var batch = new List<RecordData>(Math.Min(options.BatchSize, 1000));
+        var batch = new UpsertBatch(tableId, options);
+        using var serializer = new RowSerializer();
         foreach (var record in records)
         {
-            batch.Add(PrepareRow(record, options));
+            var row = PrepareRow(record, options);
+            var json = serializer.Serialize(row);
+
+            if (batch.Count > 0 && !batch.Fits(json))
+            {
+                await SendBatchAsync(batch, result, cancellationToken).ConfigureAwait(false);
+                batch = new UpsertBatch(tableId, options);
+            }
+
+            if (!batch.Fits(json))
+            {
+                throw RowTooLarge(result, json.Length, options);
+            }
+
+            batch.Add(row, json);
             if (batch.Count == options.BatchSize)
             {
-                await SendBatchAsync(tableId, batch, options, result, cancellationToken).ConfigureAwait(false);
-                batch = new List<RecordData>(batch.Count);
+                await SendBatchAsync(batch, result, cancellationToken).ConfigureAwait(false);
+                batch = new UpsertBatch(tableId, options);
             }
         }
 
         if (batch.Count > 0)
         {
-            await SendBatchAsync(tableId, batch, options, result, cancellationToken).ConfigureAwait(false);
+            await SendBatchAsync(batch, result, cancellationToken).ConfigureAwait(false);
         }
 
         return result.ToResult();
@@ -150,28 +166,34 @@ public sealed class RecordsClient
         return data;
     }
 
-    private async Task SendBatchAsync(string tableId, List<RecordData> batch, UpsertOptions options, UpsertAccumulator result, CancellationToken cancellationToken)
+    private static UpsertException RowTooLarge(UpsertAccumulator result, int bytes, UpsertOptions options)
     {
-        var request = new UpsertRequest
-        {
-            To = tableId,
-            Data = batch,
-            MergeFieldId = options.MergeFieldId,
-            FieldsToReturn = options.FieldsToReturn,
-        };
+        var error = new QuickbaseException(string.Format(
+            System.Globalization.CultureInfo.InvariantCulture,
+            "Row {0} is {1:N0} bytes as JSON, which does not fit in a request of at most {2:N0} bytes. Quickbase rejects requests over 25 MB; a file attachment over {3:N0} bytes cannot be uploaded through the REST API.",
+            result.RowsSent + 1,
+            bytes,
+            options.MaxRequestBytes,
+            FilesClient.MaxFileSize));
 
+        // Nothing of this row was sent, so resending from it is safe once the row is fixed.
+        return new UpsertException(error, result.ToResult(), result.RowsSent, 1, outcomeUnknown: false);
+    }
+
+    private async Task SendBatchAsync(UpsertBatch batch, UpsertAccumulator result, CancellationToken cancellationToken)
+    {
         UpsertResponse response;
         try
         {
             response = await _api.SendAsync(
                 "records.upsert",
-                tableId,
+                batch.TableId,
                 HttpMethod.Post,
                 "records",
-                ApiConnection.Json(request, QuickbaseJsonContext.Default.UpsertRequest),
+                batch.ToContent(),
                 QuickbaseJsonContext.Default.UpsertResponse,
                 cancellationToken,
-                IsReplaySafe(batch, options)).ConfigureAwait(false);
+                IsReplaySafe(batch.Rows, batch.Options)).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is QuickbaseException or HttpRequestException || (ex is TaskCanceledException && !cancellationToken.IsCancellationRequested))
         {

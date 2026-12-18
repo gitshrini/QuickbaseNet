@@ -56,7 +56,26 @@ public sealed class RetryHandler : DelegatingHandler
         var replaySafe = IsReplaySafe(request);
         for (var attempt = 1; ; attempt++)
         {
-            var response = await base.SendAsync(request, cancellationToken).ConfigureAwait(false);
+            HttpResponseMessage response;
+            try
+            {
+                response = await base.SendAsync(request, cancellationToken).ConfigureAwait(false);
+            }
+            catch (HttpRequestException ex) when (replaySafe && attempt <= _options.MaxRetries && !cancellationToken.IsCancellationRequested)
+            {
+                // A reset connection or failed DNS lookup gives no hint whether the request arrived, so only requests
+                // that are safe to repeat are sent again.
+                var backoff = GetDelay(null, attempt);
+                Log.ConnectionRetryScheduled(_logger, ex.Message, attempt, _options.MaxRetries, backoff);
+                QuickbaseTelemetry.Retries.Add(1, new KeyValuePair<string, object?>("error.type", ex.GetType().Name));
+#if NET
+                await Task.Delay(backoff, _time, cancellationToken).ConfigureAwait(false);
+#else
+                await _time.Delay(backoff, cancellationToken).ConfigureAwait(false);
+#endif
+                continue;
+            }
+
             if (attempt > _options.MaxRetries || !ShouldRetry(response.StatusCode, replaySafe))
             {
                 return response;
@@ -78,9 +97,9 @@ public sealed class RetryHandler : DelegatingHandler
         }
     }
 
-    internal TimeSpan GetDelay(HttpResponseMessage response, int attempt)
+    internal TimeSpan GetDelay(HttpResponseMessage? response, int attempt)
     {
-        var retryAfter = response.Headers.RetryAfter;
+        var retryAfter = response?.Headers.RetryAfter;
         var requested = retryAfter?.Delta ?? (retryAfter?.Date - _time.GetUtcNow());
         if (requested is { } wait)
         {

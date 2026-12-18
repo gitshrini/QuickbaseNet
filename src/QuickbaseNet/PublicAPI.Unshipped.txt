@@ -398,3 +398,8 @@ QuickbaseNet.UpsertException.Completed.get -> QuickbaseNet.UpsertResult!
 QuickbaseNet.UpsertException.FailedRowCount.get -> int
 QuickbaseNet.UpsertException.FailedRowIndex.get -> int
 QuickbaseNet.UpsertException.OutcomeUnknown.get -> bool
+const QuickbaseNet.FilesClient.MaxFileSize = 17825792 -> int
+QuickbaseNet.QuickbaseOptions.MaxRequestsPerTenSeconds.get -> int
+QuickbaseNet.QuickbaseOptions.MaxRequestsPerTenSeconds.set -> void
+QuickbaseNet.UpsertOptions.MaxRequestBytes.get -> int
+QuickbaseNet.UpsertOptions.MaxRequestBytes.init -> void

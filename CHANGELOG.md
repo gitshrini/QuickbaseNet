@@ -11,6 +11,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - `Record.GetFile(fid)` and `Record.Get<FileAttachment>` read attachment metadata (URL and versions) from query and report results.
 - `FieldValue.File(fileName, bytes)` attaches a file inside any upsert.
 - `UpsertException`, thrown when an upsert batch fails. It derives from `QuickbaseException` and adds `Completed` (what earlier batches saved), `FailedRowIndex`, `FailedRowCount` and `OutcomeUnknown`, so a large write can resume without creating records twice.
+- `UpsertOptions.MaxRequestBytes` (default 24,000,000). Batches split by size as well as row count, so wide rows and file attachments stay under Quickbase's 25 MB request limit. A single row that cannot fit throws `UpsertException` after earlier rows are saved.
+- `FilesClient.MaxFileSize` (17 MiB). `UploadAsync` refuses larger files before sending, and stops reading an unseekable stream once it passes the limit.
+- `QuickbaseOptions.MaxRequestsPerTenSeconds` (default 100) paces requests per realm and token across every client in the process, matching Quickbase's documented limit.
+- `RetryHandler` retries dropped connections (`HttpRequestException`) for requests that are safe to repeat.
 - `QuickbaseDotNet.AI`, a new package with Microsoft.Extensions.AI tools for any `IChatClient`. `AsAITools` gives a model allowlisted reads of apps, tables, records and reports. Upserts and deletes are opt-in and ask for approval by default.
 - An agent skill in `skills/quickbasenet` for Claude Code, GitHub Copilot and other coding agents, installable as a Claude Code plugin.
 - `llms.txt` at the repository root.

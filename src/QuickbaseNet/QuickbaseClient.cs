@@ -80,6 +80,11 @@ public sealed class QuickbaseClient
             throw new ArgumentException("Set exactly one of QuickbaseOptions.UserToken, TempToken or TokenSource.", nameof(options));
         }
 
+        if (options.MaxRequestsPerTenSeconds < 0)
+        {
+            throw new ArgumentException("QuickbaseOptions.MaxRequestsPerTenSeconds cannot be negative. Use 0 to turn pacing off.", nameof(options));
+        }
+
         if (!options.BaseAddress.IsAbsoluteUri)
         {
             throw new ArgumentException("QuickbaseOptions.BaseAddress must be an absolute URI.", nameof(options));
