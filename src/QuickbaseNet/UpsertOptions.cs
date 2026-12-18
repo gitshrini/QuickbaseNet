@@ -12,8 +12,13 @@ public sealed record UpsertOptions
     /// <summary>Fids to return for every created or updated record.</summary>
     public IReadOnlyList<int>? FieldsToReturn { get; init; }
 
-    /// <summary>Records sent per request.</summary>
+    /// <summary>Most records sent per request.</summary>
     public int BatchSize { get; init; } = 1000;
+
+    /// <summary>Largest request body in bytes. Quickbase rejects upserts over 25 MB.</summary>
+    public int MaxRequestBytes { get; init; } = DefaultMaxRequestBytes;
+
+    internal const int DefaultMaxRequestBytes = 24_000_000;
 
     /// <summary>Send null values, which clears those fields.</summary>
     /// <remarks>Off by default so partial objects never wipe data.</remarks>

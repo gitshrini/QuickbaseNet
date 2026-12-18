@@ -164,7 +164,7 @@ public sealed class UpsertFailureTests
         var handler = new FakeHandler();
         responses(handler);
         var retry = new RetryHandler(new RetryOptions { MaxRetries = 3 }, new FakeTimeProvider()) { InnerHandler = handler };
-        var client = new QuickbaseClient(new HttpClient(retry), new QuickbaseOptions { Realm = "acme", UserToken = "b1234_abc" });
+        var client = new QuickbaseClient(new HttpClient(retry), new QuickbaseOptions { Realm = "acme", UserToken = "b1234_abc", MaxRequestsPerTenSeconds = 0 });
         return (client, handler);
     }
 }

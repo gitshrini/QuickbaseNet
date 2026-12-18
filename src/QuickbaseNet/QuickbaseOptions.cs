@@ -26,6 +26,10 @@ public sealed class QuickbaseOptions
     /// <summary>Request timeout used when the client creates its own <see cref="HttpClient"/>.</summary>
     public TimeSpan Timeout { get; set; } = TimeSpan.FromSeconds(100);
 
+    /// <summary>Most requests per 10 seconds for one realm and token, shared by all clients in the process. Zero turns pacing off.</summary>
+    /// <remarks>Quickbase's limit is 100. Lower it if other processes use the same token.</remarks>
+    public int MaxRequestsPerTenSeconds { get; set; } = 100;
+
     /// <summary>Retry settings used when the client creates its own <see cref="HttpClient"/>.</summary>
     public RetryOptions Retry { get; set; } = new();
 }

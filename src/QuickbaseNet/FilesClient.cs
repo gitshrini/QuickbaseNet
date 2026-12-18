@@ -7,6 +7,9 @@ namespace QuickbaseNet;
 /// <remarks>Quickbase moves file contents as base64; this client encodes and decodes it.</remarks>
 public sealed class FilesClient
 {
+    /// <summary>Largest file that fits in one 25 MB request after base64. Quickbase has no chunked upload.</summary>
+    public const int MaxFileSize = 17 * 1024 * 1024;
+
     private const int DecodeChunkChars = 64 * 1024;
 
     private readonly ApiConnection _api;
@@ -64,6 +67,7 @@ public sealed class FilesClient
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(tableId);
         ArgumentNullException.ThrowIfNull(content);
+        ThrowIfTooLarge(fileName, content.Length);
         var value = FieldValue.File(fileName, content);
 
         // Merge on Record ID# so a missing record is a line error, not a new row.
@@ -87,12 +91,24 @@ public sealed class FilesClient
     public async Task<FileAttachment?> UploadAsync(string tableId, long recordId, int fieldId, string fileName, Stream content, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(content);
+        if (content.CanSeek)
+        {
+            ThrowIfTooLarge(fileName, content.Length - content.Position);
+        }
+
         using var buffer = new MemoryStream();
+        var chunk = new byte[81920];
+        int read;
 #if NET
-        await content.CopyToAsync(buffer, cancellationToken).ConfigureAwait(false);
+        while ((read = await content.ReadAsync(chunk, cancellationToken).ConfigureAwait(false)) > 0)
 #else
-        await content.CopyToAsync(buffer, 81920, cancellationToken).ConfigureAwait(false);
+        while ((read = await content.ReadAsync(chunk, 0, chunk.Length, cancellationToken).ConfigureAwait(false)) > 0)
 #endif
+        {
+            ThrowIfTooLarge(fileName, buffer.Length + read);
+            buffer.Write(chunk, 0, read);
+        }
+
         return await UploadAsync(tableId, recordId, fieldId, fileName, buffer.ToArray(), cancellationToken).ConfigureAwait(false);
     }
 
@@ -103,6 +119,16 @@ public sealed class FilesClient
         return await _api.SendAsync(
             "files.delete", tableId, HttpMethod.Delete, path, null,
             QuickbaseJsonContext.Default.FileVersion, cancellationToken).ConfigureAwait(false);
+    }
+
+    private static void ThrowIfTooLarge(string fileName, long length)
+    {
+        if (length > MaxFileSize)
+        {
+            throw new ArgumentException(
+                string.Format(CultureInfo.InvariantCulture, "{0} exceeds the {1:N0} byte upload limit.", fileName, MaxFileSize),
+                nameof(fileName));
+        }
     }
 
     private static string FilePath(string tableId, long recordId, int fieldId, int versionNumber)

@@ -140,7 +140,7 @@ Typed objects work too: `await qb.Records.UpsertAsync(tableId, projects)`.
 
 What the client does for you:
 
-- Records go out in batches of `BatchSize` (1,000 by default) and the results are merged.
+- Records go out in batches of up to `BatchSize` (1,000 by default) and the results are merged. Batches are also capped at `MaxRequestBytes` (24,000,000 by default) because Quickbase rejects upserts over 25 MB.
 - `LineErrors` row numbers point into the list you passed in. Quickbase numbers them per request, so without renumbering an error in the third batch would claim to be row 2.
 - Null values are skipped so a partly filled object never blanks out fields. Set `WriteNulls = true` to clear fields on purpose.
 - Fids 1, 2, 4 and 5 (Date Created, Date Modified, Record Owner, Last Modified By) are never sent.
@@ -213,7 +213,7 @@ await qb.Records.UpsertAsync(tableId,
 ]);
 ```
 
-Base64 adds a third to the size, so lower `BatchSize` when rows carry large files. `DeleteVersionAsync` removes one version.
+Uploads go inside a 25 MB request and the REST API has no chunked upload, so `FilesClient.MaxFileSize` (17 MiB after base64) is the limit; larger files are refused before sending. In bulk upserts, rows with files are batched by size automatically. `DeleteVersionAsync` removes one version.
 
 ## Filters
 
@@ -332,9 +332,13 @@ catch (QuickbaseException ex) when (ex.StatusCode == HttpStatusCode.BadRequest)
 
 ## Retries
 
-`RetryHandler` retries 429, 502, 503 and 504. It honors `Retry-After` in either the seconds or the date form. Without that header it waits `BaseDelay * 2^(attempt - 1)`, capped at `MaxDelay`, then picks a random point in the upper half of that window so a burst of throttled clients does not retry in lockstep. Request bodies are buffered so every attempt sends the same bytes. Waits go through `TimeProvider`, which is how the tests check timing without sleeping.
+`RetryHandler` retries 429, 502, 503 and 504. It honors `Retry-After` in either the seconds or the date form. Without that header it waits `BaseDelay * 2^(attempt - 1)`, capped at `MaxDelay`, then picks a random point in the upper half of that window so a burst of throttled clients does not retry in lockstep. Request bodies are buffered so every attempt sends the same bytes. Dropped connections are retried too, for requests that are safe to repeat. Waits go through `TimeProvider`, which is how the tests check timing without sleeping.
 
 A 502, 503 or 504 doesn't prove Quickbase dropped the request, so writes that could save twice (creates without a merge field, file uploads) are retried on 429 only. Everything else retries as above. A custom retry pipeline in place of `RetryHandler` doesn't get this.
+
+## Rate limits
+
+Quickbase allows 100 requests per 10 seconds per user token. The client paces itself to `MaxRequestsPerTenSeconds`, shared by every client in the process with the same realm and token. Lower it if other processes use the token.
 
 ## Options
 
@@ -347,6 +351,7 @@ A 502, 503 or 504 doesn't prove Quickbase dropped the request, so writes that co
 | `UserAgent` | | Your app's product token, sent before `QuickbaseNet/{version}` |
 | `BaseAddress` | `https://api.quickbase.com/v1/` | Change only for a proxy |
 | `Timeout` | 100 s | Applies when the client creates its own `HttpClient` or comes from DI |
+| `MaxRequestsPerTenSeconds` | 100 | Client-side pacing per realm and token. Zero turns it off |
 | `Retry.MaxRetries` | 3 | Zero turns retries off |
 | `Retry.BaseDelay` | 1 s | First backoff step |
 | `Retry.MaxDelay` | 30 s | Cap for backoff and for `Retry-After` |

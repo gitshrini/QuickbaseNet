@@ -21,6 +21,11 @@ internal static class OptionsBinder
 
         options.Timeout = ReadTimeSpan(section, "Timeout") ?? options.Timeout;
 
+        if (section["MaxRequestsPerTenSeconds"] is { } pace)
+        {
+            options.MaxRequestsPerTenSeconds = int.TryParse(pace, NumberStyles.Integer, CultureInfo.InvariantCulture, out var limit) ? limit : throw Invalid(section, "MaxRequestsPerTenSeconds", pace);
+        }
+
         var retry = section.GetSection("Retry");
         if (retry["MaxRetries"] is { } maxRetries)
         {

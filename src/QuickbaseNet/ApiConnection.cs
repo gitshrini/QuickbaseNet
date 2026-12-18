@@ -16,11 +16,13 @@ internal sealed class ApiConnection
     private readonly string? _staticAuthorization;
     private readonly Func<CancellationToken, ValueTask<QuickbaseToken>>? _tokenSource;
     private readonly TimeProvider _time;
+    private readonly int _requestsPerTenSeconds;
 
     public ApiConnection(HttpClient http, QuickbaseOptions options, ILogger logger, TimeProvider time)
     {
         _http = http;
         _time = time;
+        _requestsPerTenSeconds = options.MaxRequestsPerTenSeconds;
         Logger = logger;
         Realm = options.Realm.Contains('.') ? options.Realm : options.Realm + ".quickbase.com";
 
@@ -108,7 +110,13 @@ internal sealed class ApiConnection
 
         request.Headers.TryAddWithoutValidation("QB-Realm-Hostname", Realm);
         request.Headers.TryAddWithoutValidation("User-Agent", _userAgent);
-        request.Headers.TryAddWithoutValidation("Authorization", await GetAuthorizationAsync(cancellationToken).ConfigureAwait(false));
+        var authorization = await GetAuthorizationAsync(cancellationToken).ConfigureAwait(false);
+        request.Headers.TryAddWithoutValidation("Authorization", authorization);
+
+        if (_requestsPerTenSeconds > 0)
+        {
+            await RequestPacer.For(Realm, authorization, _requestsPerTenSeconds, _time).WaitAsync(cancellationToken).ConfigureAwait(false);
+        }
 
         var started = _time.GetTimestamp();
         HttpResponseMessage response;

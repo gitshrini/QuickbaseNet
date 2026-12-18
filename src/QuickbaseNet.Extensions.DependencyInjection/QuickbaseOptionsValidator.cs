@@ -38,6 +38,11 @@ internal sealed class QuickbaseOptionsValidator(string registeredName) : IValida
             errors.Add($"{label}: Timeout must be positive.");
         }
 
+        if (options.MaxRequestsPerTenSeconds < 0)
+        {
+            errors.Add($"{label}: MaxRequestsPerTenSeconds cannot be negative. Use 0 to turn pacing off.");
+        }
+
         if (options.Retry.MaxRetries < 0 || options.Retry.BaseDelay < TimeSpan.Zero || options.Retry.MaxDelay < options.Retry.BaseDelay)
         {
             errors.Add($"{label}: Retry needs MaxRetries >= 0 and 0 <= BaseDelay <= MaxDelay.");
